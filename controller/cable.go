@@ -350,7 +350,6 @@ func GotvPay(w http.ResponseWriter, r *http.Request) {
 
 	// Generate the full request ID
 	reqID, _ := helper.GenerateRequestID(12)
-
 	params := mux.Vars(r)
 	biller := params["id"]
 	provider := "gotv"

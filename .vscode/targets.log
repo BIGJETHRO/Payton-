@@ -10,7 +10,7 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 make: *** No rule to make target `all'.  Stop.
 
 
-# Make data base, printed on Sun Nov 10 08:42:34 2024
+# Make data base, printed on Thu Dec 12 21:33:23 2024
 
 # Variables
 
@@ -35,6 +35,7 @@ SHELL = /bin/sh
 # environment
 VSCODE_NLS_CONFIG = {"userLocale":"en-us","osLocale":"en-us","resolvedLanguage":"en","defaultMessagesFile":"/Applications/Visual Studio Code.app/Contents/Resources/app/out/nls.messages.json","locale":"en-us","availableLanguages":{}}
 # environment
+ 
 _ = /usr/bin/make
 # makefile
 MAKEFILE_LIST := 
@@ -43,15 +44,21 @@ __CFBundleIdentifier = com.microsoft.VSCode
 # environment
 VSCODE_CWD = /
 # environment
-PATH = /Users/APPLE/.nvm/versions/node/v20.17.0/bin:/opt/local/bin:/opt/local/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/Library/Apple/usr/bin
+GOPROXY = https://proxy.golang.org,direct
+# environment
+PATH = /Users/APPLE/.nvm/versions/node/v20.17.0/bin:/opt/local/bin:/opt/local/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/Library/Apple/usr/bin:/usr/local/go/bin:/Users/APPLE/flutter/bin:/Users/APPLE/flutter/bin/cache/dart-sdk/bin:/Users/APPLE/Library/Android/sdk/platform-tools:/Users/APPLE/Library/Android/sdk/cmdline-tools/latest/bin
+# environment
+GOPATH = /Users/APPLE/go
 # environment
 NVM_BIN = /Users/APPLE/.nvm/versions/node/v20.17.0/bin
 # environment
 ELECTRON_RUN_AS_NODE = 1
+# environment
+ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.KRNn4ABlcX/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.lf6b6lLzI6/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
@@ -61,17 +68,21 @@ ORIGINAL_XDG_CURRENT_DESKTOP = undefined
 # environment
 MANPATH = /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/share/man:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/usr/share/man:/Applications/Xcode.app/Contents/Developer/usr/share/man:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/share/man:
 # environment
+GOMODCACHE = /Users/APPLE/go/pkg/mod
+# environment
 HOME = /Users/APPLE
 # default
 MAKEFILEPATH := /Applications/Xcode.app/Contents/Developer/Makefiles
 # environment
-VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Code/CachedData/65edc4939843c90c34d61f4ce11704f09d3e5cb6
+VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Code/CachedData/138f619c86f1199955d53b4166bef66ef252935c
 # environment
 LOGNAME = APPLE
 # environment
 APPLICATION_INSIGHTS_NO_DIAGNOSTIC_CHANNEL = true
 # environment
 NVM_CD_FLAGS = -q
+# environment
+GOTELEMETRY_GOPLS_CLIENT_START_TIME = 1734034734
 # environment
 VSCODE_HANDLES_UNCAUGHT_ERRORS = true
 # automatic
@@ -103,7 +114,7 @@ TMPDIR = /var/folders/jj/m_fhslfs35d5vqzjmk7bw35r0000gn/T/
 # automatic
 *F = $(notdir $*)
 # environment
-VSCODE_IPC_HOOK = /Users/APPLE/Library/Application Support/Code/1.95-main.sock
+VSCODE_IPC_HOOK = /Users/APPLE/Library/Application Support/Code/1.96-main.sock
 # environment
 MallocNanoZone = 0
 # makefile
@@ -115,9 +126,11 @@ MFLAGS = -Rrqp
 # environment
 NVM_DIR = /Users/APPLE/.nvm
 # environment
-XPC_SERVICE_NAME = application.com.microsoft.VSCode.12302855.12302861
+XPC_SERVICE_NAME = application.com.microsoft.VSCode.18124387.18124393
 # automatic
 +D = $(patsubst %/,%,$(dir $+))
+# environment
+GOTELEMETRY_GOPLS_CLIENT_TOKEN = 593
 # automatic
 +F = $(notdir $+)
 # environment
@@ -141,9 +154,10 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 12435
+VSCODE_PID = 14220
 # variable set hash-table stats:
-# Load=64/1024=6%, Rehash=0, Collisions=1/85=1%
+ 
+# Load=70/1024=7%, Rehash=0, Collisions=1/91=1%
 
 # Pattern-specific Variable Values
 
@@ -151,14 +165,13 @@ VSCODE_PID = 12435
 
 # Directories
 
-# . (device 16777220, inode 12825612): 19 files, no impossibilities.
+# . (device 16777220, inode 12825612): 20 files, no impossibilities.
 
-# 19 files, no impossibilities in 1 directories.
+# 20 files, no impossibilities in 1 directories.
 
 # Implicit Rules
 
 # No implicit rules.
- 
 
 # Files
 
@@ -226,6 +239,6 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Sun Nov 10 08:42:34 2024
+# Finished Make data base on Thu Dec 12 21:33:23 2024
 
  

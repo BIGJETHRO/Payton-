@@ -40,6 +40,7 @@ func generateOTP(email string) (string, error) {
 func RegisterUser(w http.ResponseWriter, r *http.Request) {
 	var user structs.UserData
 	// Decode the JSON request body into the struct
+	
 	err := json.NewDecoder(r.Body).Decode(&user)
 	if err != nil {
 		StructureResponse("Unable to decode JSON request body", "400", "true", "", w)
@@ -68,7 +69,10 @@ func RegisterUser(w http.ResponseWriter, r *http.Request) {
 	user.Password = helper.FormatAndEscape(user.Password)
 	user.Phone = helper.FormatAndEscape(user.Phone)
 
+
+
 	exists, err := db.EmailExists(user.Email)
+
 	if err != nil {
 		StructureResponse("Error checking user", "400", err.Error(), "", w)
 		return

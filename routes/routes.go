@@ -4,6 +4,7 @@ import (
 	"app/auth"
 	"app/controller"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 
@@ -17,6 +18,12 @@ func Routes() {
 	//Starting Server and running on port 2020
 
 	port := "2020"
+
+	r.HandleFunc("/health", func (w http.ResponseWriter, r *http.Request) {
+	
+   io.WriteString(w, string("Successfully running") )
+
+	}).Methods("GET")
 
 	//Endpoints and Route points for users
 	r.HandleFunc("/auth/token", controller.Auth).Methods("POST")
@@ -70,6 +77,6 @@ func Routes() {
 
 	r.HandleFunc("/admin/balance", controller.Balance).Methods("GET")
 
-	fmt.Println("running on port" + port)
+	fmt.Println("running on port " + port)
 	log.Fatal(http.ListenAndServe(":"+port, r))
 }

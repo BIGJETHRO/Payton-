@@ -1,10 +1,7 @@
 # filippo.io/edwards25519 v1.1.0
 ## explicit; go 1.20
-filippo.io/edwards25519
-filippo.io/edwards25519/field
 # github.com/go-sql-driver/mysql v1.8.1
 ## explicit; go 1.18
-github.com/go-sql-driver/mysql
 # github.com/gorilla/mux v1.8.1
 ## explicit; go 1.20
 github.com/gorilla/mux
@@ -14,6 +11,11 @@ github.com/gorilla/mux
 ## explicit; go 1.14
 # github.com/jackc/pgx/v5 v5.7.1
 ## explicit; go 1.21
+# github.com/lib/pq v1.10.9
+## explicit; go 1.13
+github.com/lib/pq
+github.com/lib/pq/oid
+github.com/lib/pq/scram
 # golang.org/x/crypto v0.27.0
 ## explicit; go 1.20
 # golang.org/x/text v0.18.0

@@ -199,16 +199,30 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 
 	err = json.Unmarshal(resp, &response)
 	if err != nil {
-
-		
 		io.WriteString(w, err.Error())
 		return
 	}
 
+	var image string
+	switch serviceType {
+		case "electricity-bill":
+            image = "assets/images/Light.svg"
+        case "tv-subscription":
+            image = "assets/images/cable.svg"
+        case "airtime":
+            image = "assets/images/airtime.svg"
+		case "data":
+            image = "assets/images/data.svg"
+        default:
+            image = "assets/images/data.svg"
+	}
+
+	
+
 	if response.Code != "000" {
 		trans_stat = "Declined"
 		trans := &db.Transaction{
-			IconUrl: "assets/images/data.png",
+			IconUrl: image,
 			Title:   serviceId,
 			Date:    date,
 			Time:    time,
@@ -222,6 +236,18 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(400)
 			return
 		}
+
+		w.WriteHeader(http.StatusInternalServerError)
+		response := map[string]string{
+			"message": "Transaction Declined",
+			"status":  trans_stat,
+			"service": serviceId,
+		}
+		respBytes, _ := json.Marshal(response)
+		w.Write(respBytes)
+		return
+
+
 	} else {
 		trans_stat = "Approved"
 		db.WalletTrans(amount, "ehisinnovates@gmail.com")

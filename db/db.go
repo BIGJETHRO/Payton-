@@ -68,41 +68,49 @@ func Conn() (*sql.DB, error) {
 }
 
 func GetTransactions(id string) ([]byte, error) {
-	db, err1 := Conn()
-	if err1 != nil {
-		return nil, err1
-	}
-	defer db.Close()
+    db, err1 := Conn()
+    if err1 != nil {
+        return nil, err1
+    }
+    defer db.Close()
 
-	// Use $1 for parameterized query and quote 'user' as it's a reserved keyword
-	rows, err := db.Query("SELECT iconurl, title, date, time, amount, status FROM transactions WHERE \"user\" = $1", id)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
+    // Use $1 for parameterized query and quote 'user' as it's a reserved keyword
+    // Order by date and time in descending order to get the most recent transaction first
+    rows, err := db.Query(`
+        SELECT iconurl, title, date, time, amount, status 
+        FROM transactions 
+        WHERE "user" = $1 
+        ORDER BY date DESC, time DESC
+    `, id)
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
 
-	// Slice to hold the results
-	var transactions []TransactionPayload
+    // Slice to hold the results
+    var transactions []TransactionPayload
 
-	// Iterate over the rows
-	for rows.Next() {
-		var transaction TransactionPayload
-		err := rows.Scan(&transaction.IconUrl, &transaction.Title, &transaction.Date, &transaction.Time, &transaction.Amount, &transaction.Status)
-		if err != nil {
-			return nil, err
-		}
-		transactions = append(transactions, transaction)
-	}
+    // Iterate over the rows
+    for rows.Next() {
+        var transaction TransactionPayload
+        err := rows.Scan(&transaction.IconUrl, &transaction.Title, &transaction.Date, &transaction.Time, &transaction.Amount, &transaction.Status)
+        if err != nil {
+            return nil, err
+        }
+        transactions = append(transactions, transaction)
+    }
 
-	// Check for errors from iterating over rows
-	err = rows.Err()
-	if err != nil {
-		return nil, err
-	}
+    // Check for errors from iterating over rows
+    err = rows.Err()
+    if err != nil {
+        return nil, err
+    }
 
-	bs, _ := json.Marshal(transactions)
-	return bs, nil
+    // Marshal the results into JSON
+    bs, _ := json.Marshal(transactions)
+    return bs, nil
 }
+
 
 func TransApprove(id string) ([]byte, error) {
 	db, err1 := Conn()

@@ -10,7 +10,7 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 make: *** No rule to make target `all'.  Stop.
 
 
-# Make data base, printed on Thu Dec 12 21:33:23 2024
+# Make data base, printed on Sun Dec 15 08:24:38 2024
 
 # Variables
 
@@ -30,12 +30,12 @@ NVM_INC = /Users/APPLE/.nvm/versions/node/v20.17.0/include/node
 @F = $(notdir $@)
 # makefile
 CURDIR := /Users/APPLE/Desktop/Ehiiz Code/paytonapi-main
+ 
 # makefile
 SHELL = /bin/sh
 # environment
 VSCODE_NLS_CONFIG = {"userLocale":"en-us","osLocale":"en-us","resolvedLanguage":"en","defaultMessagesFile":"/Applications/Visual Studio Code.app/Contents/Resources/app/out/nls.messages.json","locale":"en-us","availableLanguages":{}}
 # environment
- 
 _ = /usr/bin/make
 # makefile
 MAKEFILE_LIST := 
@@ -58,7 +58,7 @@ ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.lf6b6lLzI6/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.UFJrGY4weS/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
@@ -154,9 +154,8 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 14220
+VSCODE_PID = 2197
 # variable set hash-table stats:
- 
 # Load=70/1024=7%, Rehash=0, Collisions=1/91=1%
 
 # Pattern-specific Variable Values
@@ -192,6 +191,7 @@ all:
 
 # Not a target:
 Makefile:
+ 
 #  A default, MAKEFILES, or -include/sinclude makefile.
 #  Implicit rule search has been done.
 #  File does not exist.
@@ -239,6 +239,6 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Thu Dec 12 21:33:23 2024
+# Finished Make data base on Sun Dec 15 08:24:38 2024
 
  

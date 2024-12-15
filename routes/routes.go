@@ -77,6 +77,11 @@ func Routes() {
 
 	r.HandleFunc("/admin/balance", controller.Balance).Methods("GET")
 
+	r.HandleFunc("/services/{service-type}/variations/{service-id}", controller.GetServiceVariations).Methods("GET")
+	r.HandleFunc("/services/{service-type}/verify/{service-id}", controller.VerifyService).Methods("POST")
+	r.HandleFunc("/services/{service-type}/purchase/{service-id}", controller.PurchaseService).Methods("POST")
+	r.HandleFunc("/services/{service-type}", controller.GetServices).Methods("GET")
+	
 	fmt.Println("running on port " + port)
 	log.Fatal(http.ListenAndServe(":"+port, r))
 }

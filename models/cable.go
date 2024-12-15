@@ -72,20 +72,22 @@ func DstvVerify(biller, provider string) ([]byte, error) {
 	req, _ := http.NewRequest("POST", u.String(), nil)
 
 	req.Header.Add("Authorization", "Basic "+Auther())
-	// req.Header.Add("api-key", api)
-	// req.Header.Add("public-key", public)
-	// req.Header.Add("secret-key", secret)
+	req.Header.Add("api-key", api)
+	req.Header.Add("public-key", public)
+	req.Header.Add("secret-key", secret)
 
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
 
-	defer res.Body.Close()
+
+
 	body, err := ioutil.ReadAll(res.Body)
 	if err != nil {
 		return nil, err
 	}
+
 	return body, nil
 }
 

@@ -196,6 +196,7 @@ func DstvVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+
 	io.WriteString(w, string(resp))
 
 }

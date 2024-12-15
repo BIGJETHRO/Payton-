@@ -6,9 +6,14 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-
-	"github.com/gorilla/mux"
 )
+
+type UpdateWalletRequest struct {
+	
+	Amount string `json:"amount"`
+	Stat   string `json:"stat"`
+}
+
 
 func Users(w http.ResponseWriter, r *http.Request) {
 
@@ -28,12 +33,23 @@ func Users(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateWallet(w http.ResponseWriter, r *http.Request) {
+	username, ok := r.Context().Value("username").(string)
+	if !ok || username == "" {
+		http.Error(w, "Unauthorized: missing username in context", http.StatusUnauthorized)
+		return
+	}
+	var req UpdateWalletRequest
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		io.WriteString(w, "Unable to decode JSON request body")
+		w.WriteHeader(400)
+		return
+	}
 
-	email := r.Header.Get("email")
-	amount := r.Header.Get("amount")
 
-	params := mux.Vars(r)
-	stat := params["id"]
+	amount := req.Amount
+	stat := req.Stat
+	
 	date := helper.GetDate()
 	time := helper.GetTime()
 
@@ -46,7 +62,7 @@ func UpdateWallet(w http.ResponseWriter, r *http.Request) {
 			Time:    time,
 			Amount:  "₦" + amount,
 			Status:  trans_stat,
-			User:    email,
+			User:    username,
 		}
 		err := db.SetWallets(trans)
 		if err != nil {
@@ -56,7 +72,7 @@ func UpdateWallet(w http.ResponseWriter, r *http.Request) {
 		}
 	} else {
 
-		err := db.UpdateWallet(email, amount)
+		err := db.UpdateWallet(username, amount)
 		if err != nil {
 			io.WriteString(w, "error updating wallet balance")
 			w.WriteHeader(202)
@@ -69,7 +85,7 @@ func UpdateWallet(w http.ResponseWriter, r *http.Request) {
 			Time:    time,
 			Amount:  "₦" + amount,
 			Status:  trans_stat,
-			User:    email,
+			User:    username,
 		}
 		err1 := db.SetWallets(trans)
 		if err1 != nil {

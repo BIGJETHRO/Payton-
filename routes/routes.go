@@ -37,7 +37,7 @@ func Routes() {
 	protected.HandleFunc("/util/bill/pay", controller.PayBill).Methods("POST")
 	protected.HandleFunc("/user/transactions/approve", controller.TransApprove).Methods("GET")
 	protected.HandleFunc("/user/transactions", controller.GetTrans).Methods("GET")
-	protected.HandleFunc("/user/wallet/topup/{id}", controller.UpdateWallet).Methods("POST")
+	protected.HandleFunc("/user/wallet/topup", controller.UpdateWallet).Methods("POST")
 	protected.HandleFunc("/user/wallet/transactions", controller.GetWalletTrans).Methods("GET")
 	protected.HandleFunc("/user/all", controller.Users).Methods("GET")
 	protected.HandleFunc("/auth/user/delete-user", auth.DeleteUser).Methods("POST")

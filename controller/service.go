@@ -183,11 +183,11 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 		quantity = &PurchaseBody.Quantity
 	}
 
-	_, err := db.CheckBalance(amount,username)
-	if err != nil {
-		w.WriteHeader(402)
-		return
-	}
+	// _, err := db.CheckBalance(amount,username)
+	// if err != nil {
+	// 	w.WriteHeader(402)
+	// 	return
+	// }
 	
 
 

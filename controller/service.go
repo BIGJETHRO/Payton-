@@ -100,7 +100,7 @@ func VerifyService(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&reqBody); err != nil {
-		print("Error decoding billers")
+		
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
@@ -176,11 +176,11 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 		quantity = &PurchaseBody.Quantity
 	}
 
-	_, err := db.CheckBalance(amount, "ehisinnovates@gmail.com")
-	if err != nil {
-		w.WriteHeader(402)
-		return
-	}
+	// _, err := db.CheckBalance(amount, "ehisinnovates@gmail.com")
+	// if err != nil {
+	// 	w.WriteHeader(402)
+	// 	return
+	// }
 	
 
 
@@ -194,12 +194,13 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	
 
 
+
 	var response models.ApiResponse
 
 	err = json.Unmarshal(resp, &response)
 	if err != nil {
-	print("Error unmarshalling")
-		print(err)
+
+		
 		io.WriteString(w, err.Error())
 		return
 	}
@@ -244,6 +245,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 		// mail.CableMail(email, note, *subscriptionType, *variationCode, amount)
 
 	}
+
 
 	formattedResp, err := models.FormatResponse(resp, serviceType)
 if err != nil {

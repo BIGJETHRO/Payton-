@@ -58,7 +58,7 @@ req.Header.Add("api-key", api)
 
 
 func ServiceId(serviceId string) ([]byte, error) {
-	print(serviceId)
+
 
 	u, err := url.Parse(fetchVariationsUrl)
 	if err != nil {
@@ -99,14 +99,14 @@ if err != nil {
 	fmt.Println("Error parsing URL:", err )
     return nil, err
 }
-print(billersCode)
+
 params := url.Values{}
 params.Add("serviceID", serviceId)
 params.Add("billersCode", billersCode)
 
 // Add optional meterType parameter if provided
 if meterType != nil {
-	print("I go into meterType")
+
 	params.Add("type", *meterType)
 }
 

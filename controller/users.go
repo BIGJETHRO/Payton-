@@ -3,9 +3,11 @@ package controller
 import (
 	"app/db"
 	"app/helper"
+	structs "app/struct"
 	"encoding/json"
 	"io"
 	"net/http"
+	"strconv"
 )
 
 type UpdateWalletRequest struct {
@@ -14,6 +16,24 @@ type UpdateWalletRequest struct {
 	Stat   string `json:"stat"`
 }
 
+
+func StructureResponse(message, status, error1 string, data interface{}, writer http.ResponseWriter) {
+	data21 := &structs.UserResponse{
+		Message:  message,
+		Status:   status,
+		Error:    error1,
+		UserData: data,
+	}
+	//STORING STRUCT INTO USER BYTE SLICE
+	us_bs, _ := json.Marshal(data21)
+	//CONVERTING STATUS CODE TO INT
+	statu, _ := strconv.Atoi(status)
+	//WRITING THE STATUS CODE TO THE HEADER
+	writer.WriteHeader(statu)
+	//WRITING BACK THE RESPONSE DATA
+	io.WriteString(writer, string(us_bs))
+
+}
 
 func Users(w http.ResponseWriter, r *http.Request) {
 
@@ -31,6 +51,42 @@ func Users(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, string(bs))
 
 }
+
+
+func GetCurrentUser(w http.ResponseWriter, r *http.Request) {
+	// Retrieve the username from context
+	username, ok := r.Context().Value("username").(string)
+	if !ok || username == "" {
+		http.Error(w, "Unauthorized: missing username in context", http.StatusUnauthorized)
+		return
+	}
+
+	// Fetch user from the database by username (or email, depending on your logic)
+	us, err := db.GetUserbyEmail(username)
+	if err != nil {
+		// Handle database error
+		StructureResponse("An error occurred while fetching the user", "400", err.Error(), "", w)
+		return
+	}
+
+	
+
+	// Prepare the response payload
+	responsePayload := map[string]interface{}{
+		"message": "User retrieved successful",
+		"status":  true,
+		"user":    us,
+	}
+
+	// Set response headers and send the response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	if err := json.NewEncoder(w).Encode(responsePayload); err != nil {
+		// Handle encoding error
+		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
+	}
+}
+
 
 func UpdateWallet(w http.ResponseWriter, r *http.Request) {
 	username, ok := r.Context().Value("username").(string)

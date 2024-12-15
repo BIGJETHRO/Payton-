@@ -33,6 +33,7 @@ func Routes() {
 	// Protected routes that require authentication
 	protected := r.PathPrefix("/").Subrouter()
 	protected.HandleFunc("/auth/token", controller.Auth).Methods("POST")
+	protected.HandleFunc("/user", controller.GetCurrentUser).Methods("GET")
 	protected.HandleFunc("/util/billers", controller.LoadBillers).Methods("GET")
 	protected.HandleFunc("/util/bill/pay", controller.PayBill).Methods("POST")
 	protected.HandleFunc("/user/transactions/approve", controller.TransApprove).Methods("GET")

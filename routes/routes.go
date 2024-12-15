@@ -2,7 +2,8 @@ package routes
 
 import (
 	"app/auth"
-	"app/controller"
+	"app/controller" // Import the middleware package
+	"app/middleware"
 	"fmt"
 	"io"
 	"log"
@@ -15,47 +16,41 @@ import (
 var r = mux.NewRouter()
 
 func Routes() {
-	//Starting Server and running on port 2020
-
+	// Port for the server
 	port := "2020"
 
-	r.HandleFunc("/health", func (w http.ResponseWriter, r *http.Request) {
-	
-   io.WriteString(w, string("Successfully running") )
-
+	// Public routes that do not require authentication
+	public := r.PathPrefix("/").Subrouter()
+	public.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, "Successfully running")
 	}).Methods("GET")
+	public.HandleFunc("/auth/user/signup", auth.RegisterUser).Methods("POST")
+	public.HandleFunc("/auth/user/signin", auth.LoginUser).Methods("POST")
+	public.HandleFunc("/auth/user/verifyotp", auth.VerifyOtp).Methods("POST")
+	public.HandleFunc("/auth/user/reset-password", auth.RequestPasswordReset).Methods("POST")
+	public.HandleFunc("/auth/user/set-password", auth.SetPassword).Methods("POST")
 
-	//Endpoints and Route points for users
-	r.HandleFunc("/auth/token", controller.Auth).Methods("POST")
+	// Protected routes that require authentication
+	protected := r.PathPrefix("/").Subrouter()
+	protected.HandleFunc("/auth/token", controller.Auth).Methods("POST")
+	protected.HandleFunc("/util/billers", controller.LoadBillers).Methods("GET")
+	protected.HandleFunc("/util/bill/pay", controller.PayBill).Methods("POST")
+	protected.HandleFunc("/user/transactions/approve", controller.TransApprove).Methods("GET")
+	protected.HandleFunc("/user/transactions", controller.GetTrans).Methods("GET")
+	protected.HandleFunc("/user/wallet/topup/{id}", controller.UpdateWallet).Methods("POST")
+	protected.HandleFunc("/user/wallet/transactions", controller.GetWalletTrans).Methods("GET")
+	protected.HandleFunc("/user/all", controller.Users).Methods("GET")
+	protected.HandleFunc("/auth/user/delete-user", auth.DeleteUser).Methods("POST")
+	protected.HandleFunc("/admin/balance", controller.Balance).Methods("GET")
+	protected.HandleFunc("/services/{service-type}/variations/{service-id}", controller.GetServiceVariations).Methods("GET")
+	protected.HandleFunc("/services/{service-type}/verify/{service-id}", controller.VerifyService).Methods("POST")
+	protected.HandleFunc("/services/{service-type}/purchase/{service-id}", controller.PurchaseService).Methods("POST")
+	protected.HandleFunc("/services/{service-type}", controller.GetServices).Methods("GET")
 
-	r.HandleFunc("/util/billers", controller.LoadBillers).Methods("GET")
-	r.HandleFunc("/util/bill/pay", controller.PayBill).Methods("POST")
+	// Apply the middleware to all protected routes
+	protected.Use(middleware.AuthMiddleware)
 
-
-	// r.HandleFunc("/db/trans", controller.GetTrans).Methods("GET")
-
-	r.HandleFunc("/user/transactions", controller.Transactions).Methods("GET")
-	r.HandleFunc("/user/transactions/approve/{id}", controller.TransApprove).Methods("GET")
-	r.HandleFunc("/user/transactions/{id}", controller.GetTrans).Methods("GET")
-	r.HandleFunc("/user/wallet/topup/{id}", controller.UpdateWallet).Methods("POST")
-	r.HandleFunc("/user/wallet/transactions/{id}", controller.GetWalletTrans).Methods("GET")
-
-	r.HandleFunc("/user/all", controller.Users).Methods("GET")
-	r.HandleFunc("/auth/user/signup", auth.RegisterUser).Methods("POST")
-	r.HandleFunc("/auth/user/signin", auth.LoginUser).Methods("POST")
-	r.HandleFunc("/auth/user/verifyotp", auth.VerifyOtp).Methods("POST")
-	r.HandleFunc("/auth/user/reset-password", auth.RequestPasswordReset).Methods("POST")
-	r.HandleFunc("/auth/user/set-password", auth.SetPassword).Methods("POST")
-
-	r.HandleFunc("/auth/user/delete-user", auth.DeleteUser).Methods("POST")
-	
-	r.HandleFunc("/admin/balance", controller.Balance).Methods("GET")
-
-	r.HandleFunc("/services/{service-type}/variations/{service-id}", controller.GetServiceVariations).Methods("GET")
-	r.HandleFunc("/services/{service-type}/verify/{service-id}", controller.VerifyService).Methods("POST")
-	r.HandleFunc("/services/{service-type}/purchase/{service-id}", controller.PurchaseService).Methods("POST")
-	r.HandleFunc("/services/{service-type}", controller.GetServices).Methods("GET")
-	
-	fmt.Println("running on port " + port)
+	// Start the server
+	fmt.Println("Running on port " + port)
 	log.Fatal(http.ListenAndServe(":"+port, r))
 }

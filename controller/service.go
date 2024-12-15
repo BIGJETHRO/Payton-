@@ -132,10 +132,17 @@ func VerifyService(w http.ResponseWriter, r *http.Request) {
 
 
 func PurchaseService(w http.ResponseWriter, r *http.Request) {
+	
+	username, ok := r.Context().Value("username").(string)
+	if !ok || username == "" {
+		http.Error(w, "Unauthorized: missing username in context", http.StatusUnauthorized)
+		return
+	}
 	params := mux.Vars(r)
 
 	serviceId := params["service-id"]
 	serviceType := params["service-type"]
+
 	
 		// Generate the full request ID
 		reqID, _ := helper.GenerateRequestID(12)
@@ -176,11 +183,11 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 		quantity = &PurchaseBody.Quantity
 	}
 
-	// _, err := db.CheckBalance(amount, "ehisinnovates@gmail.com")
-	// if err != nil {
-	// 	w.WriteHeader(402)
-	// 	return
-	// }
+	_, err := db.CheckBalance(amount,username)
+	if err != nil {
+		w.WriteHeader(402)
+		return
+	}
 	
 
 
@@ -228,7 +235,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 			Time:    time,
 			Amount:  amount + "₦",
 			Status:  trans_stat,
-			User:    "ehisinnovates@gmail.com",
+			User:    username,
 		}
 		err := db.SetTransaction(trans)
 		if err != nil {
@@ -250,15 +257,15 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 
 	} else {
 		trans_stat = "Approved"
-		db.WalletTrans(amount, "ehisinnovates@gmail.com")
+		db.WalletTrans(amount, username)
 		trans := &db.Transaction{
-			IconUrl: "assets/images/data.png",
+			IconUrl: image,
 			Title:   serviceId,
 			Date:    date,
 			Time:    time,
 			Amount:  amount + "₦",
 			Status:  trans_stat,
-			User:    "ehisinnovates@gmail.com",
+			User:    username,
 		}
 		err := db.SetTransaction(trans)
 		if err != nil {

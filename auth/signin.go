@@ -47,8 +47,24 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 
 		if loggedIn {
 			us, _ := db.GetUserbyEmail(user.Email)
+			token, err := CreateToken(user.Email)
+			 if err!= nil {
+                StructureResponse("An error occurred while creating token", "400", err.Error(), "", w)
+                return
+            }
 
-			StructureResponse("User login successful", "200", "", us, w)
+			responsePayload := map[string]interface{}{
+				"message": "User login successful",
+                "status":  true,
+                "user":    us,
+                "token":   token,
+			}
+
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			json.NewEncoder(w).Encode(responsePayload)
+
+			
 			return
 		} else {
 			StructureResponse("Invalid password", "400", "true", "", w)

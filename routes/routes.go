@@ -32,6 +32,8 @@ func Routes() {
 
 	// Protected routes that require authentication
 	protected := r.PathPrefix("/").Subrouter()
+	protected.HandleFunc("/auth/user/transaction-pin", auth.CreateTransactionPin).Methods("POST")
+	protected.HandleFunc("/auth/user/transaction-pin/update", auth.UpdateTransactionPin).Methods("POST")
 	protected.HandleFunc("/auth/token", controller.Auth).Methods("POST")
 	protected.HandleFunc("/user", controller.GetCurrentUser).Methods("GET")
 	protected.HandleFunc("/util/billers", controller.LoadBillers).Methods("GET")
@@ -47,6 +49,8 @@ func Routes() {
 	protected.HandleFunc("/services/{service-type}/verify/{service-id}", controller.VerifyService).Methods("POST")
 	protected.HandleFunc("/services/{service-type}/purchase/{service-id}", controller.PurchaseService).Methods("POST")
 	protected.HandleFunc("/services/{service-type}", controller.GetServices).Methods("GET")
+	protected.HandleFunc("/transfer", controller.TransferToUser).Methods("POST")
+	protected.HandleFunc("/verify-user/{tag}", controller.FetchUserByTag).Methods("GET")
 
 	// Apply the middleware to all protected routes
 	protected.Use(middleware.AuthMiddleware)

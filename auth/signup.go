@@ -40,13 +40,13 @@ func generateOTP(email string) (string, error) {
 func RegisterUser(w http.ResponseWriter, r *http.Request) {
 	var user structs.UserData
 	// Decode the JSON request body into the struct
-	
 	err := json.NewDecoder(r.Body).Decode(&user)
 	if err != nil {
 		StructureResponse("Unable to decode JSON request body", "400", "true", "", w)
 		return
 	}
 
+	// Check if the required fields are empty
 	if user.Fullname == "" {
 		StructureResponse("Empty name field", "400", "true", "", w)
 		return
@@ -64,15 +64,17 @@ func RegisterUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Hash the password
+	hash, _ := HashPassword(user.Password)
+
+	// Escape input fields
 	user.Fullname = helper.FormatAndEscape(user.Fullname)
 	user.Email = helper.FormatAndEscape(user.Email)
-	user.Password = helper.FormatAndEscape(user.Password)
+	user.Password = helper.FormatAndEscape(hash)
 	user.Phone = helper.FormatAndEscape(user.Phone)
 
-
-
+	// Check if the email already exists
 	exists, err := db.EmailExists(user.Email)
-
 	if err != nil {
 		StructureResponse("Error checking user", "400", err.Error(), "", w)
 		return
@@ -82,21 +84,30 @@ func RegisterUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Generate a unique user_tag based on Email and Fullname
+	tag := helper.GenerateUserTag(user.Email, user.Fullname)
+
+	// Set the user_tag to the user struct
+	user.UserTag = tag
+
+	// Save the user to the database
 	err1 := db.SetUser(&user)
 	if err1 != nil {
-		StructureResponse("error creating user", "400", err1.Error(), "", w)
+		StructureResponse("Error creating user", "400", err1.Error(), "", w)
 		return
 	}
 
-	//GENERATE OTP CODE
+	// Generate OTP code
 	otp, _ := generateOTP(user.Email)
-	//MAIL OTP TO USERS EMAIL
+	// Send OTP mail to the user's email
 	mail.OtpMail(user.Email, otp)
-	//STORE OTP PIN IN DATABASE
+	// Store OTP pin in the database
 	db.StoreOTP(user.Email, otp)
 
-	StructureResponse("User Created successfully", "200", "", user, w)
+	user.Password = ""
 
+	// Respond with a success message
+	StructureResponse("User created successfully", "200", "", user, w)
 }
 
 func VerifyOtp(w http.ResponseWriter, r *http.Request) {

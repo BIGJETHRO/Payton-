@@ -1,10 +1,12 @@
 package controller
 
 import (
+	"app/auth"
 	"app/db"
 	"app/helper"
 	"app/models"
 	"encoding/json"
+	"strconv"
 
 	"io"
 	"net/http"
@@ -12,16 +14,15 @@ import (
 	"github.com/gorilla/mux"
 )
 
-
 var PurchaseBody struct {
-	BillersCode string `json:"recipient,omit_empty"` //Optional
-	SubscriptionType   string `json:"payment_type,omitempty"` // Optional field
-	VariationCode string `json:"variation_code,omitempty"` // Optional
-	Amount       string `json:"amount"`
-	Phone string `json:"phone"`
-    RequestID    string `json:"request_id"`
-	Quantity string `json:"quantity,omitempty"` // Optional field
-
+	BillersCode      string `json:"recipient,omit_empty"`     //Optional
+	SubscriptionType string `json:"payment_type,omitempty"`   // Optional field
+	VariationCode    string `json:"variation_code,omitempty"` // Optional
+	Amount           string `json:"amount"`
+	Phone            string `json:"phone"`
+	RequestID        string `json:"request_id"`
+	Quantity         string `json:"quantity,omitempty"` // Optional field
+	TransactionPin   string `json:"transaction_pin"`
 }
 
 type Service struct {
@@ -69,23 +70,21 @@ func GetServices(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-
-func GetServiceVariations(w http.ResponseWriter, r *http.Request){
+func GetServiceVariations(w http.ResponseWriter, r *http.Request) {
 	params := mux.Vars(r)
 	serviceId := params["service-id"]
-	
+
 	resp, err := models.ServiceId(serviceId)
-	
+
 	if err != nil {
 		io.WriteString(w, err.Error())
 		w.WriteHeader(500)
 		return
 	}
-	
+
 	io.WriteString(w, string(resp))
-	
+
 }
-	
 
 func VerifyService(w http.ResponseWriter, r *http.Request) {
 	params := mux.Vars(r)
@@ -100,14 +99,13 @@ func VerifyService(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&reqBody); err != nil {
-		
+
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
 	defer r.Body.Close()
 
 	billersCode := reqBody.BillersCode
-	
 
 	// Handle optional meterType
 	var meterType *string
@@ -130,41 +128,41 @@ func VerifyService(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-
 func PurchaseService(w http.ResponseWriter, r *http.Request) {
-	
 	username, ok := r.Context().Value("username").(string)
 	if !ok || username == "" {
 		http.Error(w, "Unauthorized: missing username in context", http.StatusUnauthorized)
 		return
 	}
-	params := mux.Vars(r)
 
+	userId, err := strconv.Atoi(username)
+	if err != nil {
+		http.Error(w, "Invalid user ID format", http.StatusBadRequest)
+		return
+	}
+
+	// Extract service id and service type from URL parameters
+	params := mux.Vars(r)
 	serviceId := params["service-id"]
 	serviceType := params["service-type"]
 
-	
-		// Generate the full request ID
-		reqID, _ := helper.GenerateRequestID(12)
+	// Generate the full request ID
+	reqID, _ := helper.GenerateRequestID(12)
 
-	// Extract billersCode and meterType from the request body
-
-	
 	if err := json.NewDecoder(r.Body).Decode(&PurchaseBody); err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
 	defer r.Body.Close()
 
-	
+	// Extract values from the decoded body
 	amount := PurchaseBody.Amount
 	phone := PurchaseBody.Phone
-	//note := "Data Purchase"
+	transactionPin := PurchaseBody.TransactionPin
 	date := helper.GetDate()
 	time := helper.GetTime()
-	//email := r.Header.Get("email")
 
-	// Handle optional meterType
+	// Handle optional fields
 	var subscriptionType *string
 	if PurchaseBody.SubscriptionType != "" {
 		subscriptionType = &PurchaseBody.SubscriptionType
@@ -174,121 +172,131 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	if PurchaseBody.BillersCode != "" {
 		billersCode = &PurchaseBody.BillersCode
 	}
+
 	var variationCode *string
 	if PurchaseBody.VariationCode != "" {
 		variationCode = &PurchaseBody.VariationCode
 	}
+
 	var quantity *string
 	if PurchaseBody.Quantity != "" {
 		quantity = &PurchaseBody.Quantity
 	}
 
-	// _, err := db.CheckBalance(amount,username)
-	// if err != nil {
-	// 	w.WriteHeader(402)
-	// 	return
-	// }
-	
+	// Retrieve user from DB
+	user, err := db.GetUserbyId(userId)
+	if err != nil {
+		http.Error(w, "User not found", http.StatusNotFound)
+		return
+	}
 
+	// Validate the transaction pin
+	match := auth.CheckPasswordHash(transactionPin, user.TransactionPin)
+	if !match {
+		http.Error(w, "Invalid transaction pin", http.StatusUnauthorized)
+		return
+	}
+
+	// Check if user has sufficient balance
+	_, err = db.CheckBalance(amount, userId)
+	if err != nil {
+		http.Error(w, "Insufficient balance "+err.Error(), http.StatusBadRequest)
+		return
+	}
 
 	// Call the Purchase Service model function
 	resp, err := models.PurchaseService(serviceId, amount, reqID, phone, billersCode, variationCode, subscriptionType, quantity)
 	if err != nil {
 		io.WriteString(w, err.Error())
-		w.WriteHeader(500)
+		http.Error(w, "Failed to purchase service", http.StatusInternalServerError)
 		return
 	}
-	
-
-
 
 	var response models.ApiResponse
-
 	err = json.Unmarshal(resp, &response)
 	if err != nil {
 		io.WriteString(w, err.Error())
+		http.Error(w, "Failed to parse response", http.StatusInternalServerError)
 		return
 	}
 
+	// Handle image assignment based on service type
 	var image string
 	switch serviceType {
-		case "electricity-bill":
-            image = "assets/images/Light.svg"
-        case "tv-subscription":
-            image = "assets/images/cable.svg"
-        case "airtime":
-            image = "assets/images/airtime.svg"
-		case "data":
-            image = "assets/images/data.svg"
-        default:
-            image = "assets/images/data.svg"
+	case "electricity-bill":
+		image = "assets/images/Light.svg"
+	case "tv-subscription":
+		image = "assets/images/cable.svg"
+	case "airtime":
+		image = "assets/images/airtime.svg"
+	case "data":
+		image = "assets/images/data.svg"
+	default:
+		image = "assets/images/data.svg"
 	}
 
-	
-
+	// Handle transaction status based on response code
+	var transStat string
 	if response.Code != "000" {
-		trans_stat = "Declined"
+		transStat = "Declined"
 		trans := &db.Transaction{
-			IconUrl: image,
-			Title:   serviceId,
-			Date:    date,
-			Time:    time,
-			Amount:  amount + "₦",
-			Status:  trans_stat,
-			User:    username,
+			IconUrl:      image,
+			Title:        serviceId,
+			Date:         date,
+			Time:         time,
+			Amount:       amount,
+			Status:       transStat,
+			TransctionId: reqID,
+			Service:      serviceType,
+			User:         username,
 		}
 		err := db.SetTransaction(trans)
 		if err != nil {
 			io.WriteString(w, err.Error())
-			w.WriteHeader(400)
+			http.Error(w, "Failed to save transaction", http.StatusBadRequest)
 			return
 		}
 
 		w.WriteHeader(http.StatusInternalServerError)
 		response := map[string]string{
 			"message": "Transaction Declined",
-			"status":  trans_stat,
+			"status":  transStat,
 			"service": serviceId,
 		}
 		respBytes, _ := json.Marshal(response)
 		w.Write(respBytes)
 		return
-
-
 	} else {
-		trans_stat = "Approved"
-		db.WalletTrans(amount, username)
+		transStat = "Approved"
+		db.WalletTrans(amount, userId)
+
 		trans := &db.Transaction{
-			IconUrl: image,
-			Title:   serviceId,
-			Date:    date,
-			Time:    time,
-			Amount:  amount + "₦",
-			Status:  trans_stat,
-			User:    username,
+			IconUrl:      image,
+			Title:        serviceId,
+			Date:         date,
+			Time:         time,
+			Amount:       amount,
+			Status:       transStat,
+			User:         username,
+			TransctionId: reqID,
+			Service:      serviceType,
 		}
 		err := db.SetTransaction(trans)
 		if err != nil {
 			io.WriteString(w, err.Error())
+			http.Error(w, "Failed to save transaction", http.StatusInternalServerError)
 			return
 		}
-
-
-		// mail.AirtimeMail(email, note, phone, amount)
-		// mail.CableMail(email, note, *subscriptionType, *variationCode, amount)
-
 	}
 
-
+	// Format the response and send it to the client
 	formattedResp, err := models.FormatResponse(resp, serviceType)
-if err != nil {
-    io.WriteString(w, err.Error())
-    w.WriteHeader(http.StatusInternalServerError)
-    return
-}
+	if err != nil {
+		io.WriteString(w, err.Error())
+		http.Error(w, "Failed to format response", http.StatusInternalServerError)
+		return
+	}
 
-simp, _ := json.Marshal(formattedResp)
-io.WriteString(w, string(simp))
+	simp, _ := json.Marshal(formattedResp)
+	io.WriteString(w, string(simp))
 }
-
-	

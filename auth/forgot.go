@@ -25,6 +25,12 @@ type PageData struct {
 	Error string
 }
 
+type ResetPinBody struct {
+	Password        string `json:"password"`
+	ConfirmPassword string `json:"confirm_password"`
+	Token           string `json:"token"`
+}
+
 func generateResetToken() (string, error) {
 	// Generate a random 32-byte token
 	token := make([]byte, 32)
@@ -62,7 +68,7 @@ func RequestPasswordReset(w http.ResponseWriter, r *http.Request) {
 	}
 
 	//Generate request token for password reset
-	token, err := generateResetToken()
+	token, err := generateOTP("")
 	if err != nil {
 		StructureResponse("An error occured", "400", err.Error(), "", w)
 		return
@@ -75,9 +81,7 @@ func RequestPasswordReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	linke := "https://payton.jitssolutions.com/reset.html?token=" + token
-
-	mail.ResetMail(user.Email, linke)
+	mail.ResetMail(user.Email, token)
 
 	StructureResponse("Email Sent", "200", "false", "", w)
 
@@ -85,24 +89,40 @@ func RequestPasswordReset(w http.ResponseWriter, r *http.Request) {
 
 func SetPassword(w http.ResponseWriter, r *http.Request) {
 
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+	var pinBody ResetPinBody
 
-	token := r.FormValue("token")
-	password := r.FormValue("password")
-	confirmPassword := r.FormValue("confirm_password")
+	if err := json.NewDecoder(r.Body).Decode(&pinBody); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
 
-	if password != confirmPassword {
-		io.WriteString(w, "Passwords are not thesame")
+	token := pinBody.Token
+	password := pinBody.Password
+	confirmPassword := pinBody.ConfirmPassword
+
+	// Check if the passwords match
+	if confirmPassword != password {
+		http.Error(w, "Passwords do not match", http.StatusBadRequest)
 		return
 	}
 
-	err := db.ResetPassword(token, password)
+	// Hash the password
+	hashedPassword, err := HashPassword(password)
 	if err != nil {
-		io.WriteString(w, "done")
+		http.Error(w, "Error hashing password", http.StatusInternalServerError)
+		return
 	}
 
+	err = db.ResetPassword(token, hashedPassword)
+	if err != nil {
+		http.Error(w, "Error resetting password: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	// Respond with success message
+	w.WriteHeader(http.StatusOK)
+	io.WriteString(w, "Password updated successfully")
 }
 
 func DeleteUser(w http.ResponseWriter, r *http.Request) {

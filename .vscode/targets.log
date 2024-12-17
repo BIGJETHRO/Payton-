@@ -10,7 +10,7 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 make: *** No rule to make target `all'.  Stop.
 
 
-# Make data base, printed on Sun Dec 15 08:24:38 2024
+# Make data base, printed on Mon Dec 16 22:45:31 2024
 
 # Variables
 
@@ -30,7 +30,6 @@ NVM_INC = /Users/APPLE/.nvm/versions/node/v20.17.0/include/node
 @F = $(notdir $@)
 # makefile
 CURDIR := /Users/APPLE/Desktop/Ehiiz Code/paytonapi-main
- 
 # makefile
 SHELL = /bin/sh
 # environment
@@ -44,6 +43,7 @@ __CFBundleIdentifier = com.microsoft.VSCode
 # environment
 VSCODE_CWD = /
 # environment
+ 
 GOPROXY = https://proxy.golang.org,direct
 # environment
 PATH = /Users/APPLE/.nvm/versions/node/v20.17.0/bin:/opt/local/bin:/opt/local/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/Library/Apple/usr/bin:/usr/local/go/bin:/Users/APPLE/flutter/bin:/Users/APPLE/flutter/bin/cache/dart-sdk/bin:/Users/APPLE/Library/Android/sdk/platform-tools:/Users/APPLE/Library/Android/sdk/cmdline-tools/latest/bin
@@ -58,7 +58,7 @@ ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.UFJrGY4weS/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.JZgouOTIP9/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
@@ -146,6 +146,7 @@ LC_ALL = C
 # automatic
 ^F = $(notdir $^)
 # default
+ 
 SUFFIXES := 
 # default
 .INCLUDE_DIRS = /usr/local/include
@@ -154,7 +155,7 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 2197
+VSCODE_PID = 2696
 # variable set hash-table stats:
 # Load=70/1024=7%, Rehash=0, Collisions=1/91=1%
 
@@ -164,9 +165,9 @@ VSCODE_PID = 2197
 
 # Directories
 
-# . (device 16777220, inode 12825612): 20 files, no impossibilities.
+# . (device 16777220, inode 12825612): 21 files, no impossibilities.
 
-# 20 files, no impossibilities in 1 directories.
+# 21 files, no impossibilities in 1 directories.
 
 # Implicit Rules
 
@@ -191,7 +192,6 @@ all:
 
 # Not a target:
 Makefile:
- 
 #  A default, MAKEFILES, or -include/sinclude makefile.
 #  Implicit rule search has been done.
 #  File does not exist.
@@ -239,6 +239,6 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Sun Dec 15 08:24:38 2024
+# Finished Make data base on Mon Dec 16 22:45:31 2024
 
  

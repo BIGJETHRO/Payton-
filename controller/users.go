@@ -11,11 +11,9 @@ import (
 )
 
 type UpdateWalletRequest struct {
-	
 	Amount string `json:"amount"`
 	Stat   string `json:"stat"`
 }
-
 
 func StructureResponse(message, status, error1 string, data interface{}, writer http.ResponseWriter) {
 	data21 := &structs.UserResponse{
@@ -52,7 +50,6 @@ func Users(w http.ResponseWriter, r *http.Request) {
 
 }
 
-
 func GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 	// Retrieve the username from context
 	username, ok := r.Context().Value("username").(string)
@@ -61,21 +58,33 @@ func GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	userId, err := strconv.Atoi(username)
+	if err != nil {
+		http.Error(w, "Invalid user ID format", http.StatusBadRequest)
+		return
+	}
+
 	// Fetch user from the database by username (or email, depending on your logic)
-	us, err := db.GetUserbyEmail(username)
+	us, err := db.GetUserbyId(userId)
 	if err != nil {
 		// Handle database error
 		StructureResponse("An error occurred while fetching the user", "400", err.Error(), "", w)
 		return
 	}
 
-	
-
 	// Prepare the response payload
 	responsePayload := map[string]interface{}{
 		"message": "User retrieved successful",
 		"status":  true,
-		"user":    us,
+		"user": map[string]interface{}{
+			"fullname":       us.Fullname,
+			"phone":          us.Phone,
+			"wallet":         us.Wallet,
+			"email":          us.Email,
+			"verified_email": us.Verified,
+			"user_tag":       us.UserTag,
+			"pin_set":        us.PinSet,
+		},
 	}
 
 	// Set response headers and send the response
@@ -86,7 +95,6 @@ func GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
 	}
 }
-
 
 func UpdateWallet(w http.ResponseWriter, r *http.Request) {
 	username, ok := r.Context().Value("username").(string)
@@ -102,12 +110,13 @@ func UpdateWallet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	amount := req.Amount
 	stat := req.Stat
-	
+
 	date := helper.GetDate()
 	time := helper.GetTime()
+
+	trans_stat := ""
 
 	if stat != "000" {
 		trans_stat = "Declined"

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	_ "github.com/lib/pq"
@@ -22,21 +23,29 @@ type User struct {
 }
 
 type User2 struct {
-	Fullname string `json:"fullname"`
-	Phone    string `json:"phone"`
-	Email    string `json:"email"`
-	Wallet   string `json:"wallet"`
-	Verified string `json:"verified"`
+	ID             int     `json:"id"`
+	Fullname       string  `json:"fullname"`
+	Phone          string  `json:"phone"`
+	Wallet         float64 `json:"wallet"`
+	Email          string  `json:"email"`
+	Verified       bool    `json:"verified_email"`
+	Password       string  `json:"-"`
+	TransactionPin string  `json:"transaction_pin"`
+	PinSet         bool    `json:"-"`
+	UserTag        string  `json:"user_tag"`
 }
 
 type Transaction struct {
-	IconUrl string `json:"icon_url"`
-	Title   string `json:"title"`
-	Date    string `json:"date"`
-	Time    string `json:"time"`
-	Amount  string `json:"amount"`
-	Status  string `json:"status"`
-	User    string `json:"user"`
+	IconUrl      string `json:"icon_url"`
+	Title        string `json:"title"`
+	Date         string `json:"date"`
+	Time         string `json:"time"`
+	Amount       string `json:"amount"`
+	Status       string `json:"status"`
+	User         string `json:"user"`
+	Service      string `json:"service"`
+	TransctionId string `json:"token"`
+	Recipient    string `json:"recipient"`
 }
 
 type TransactionPayload struct {
@@ -68,49 +77,48 @@ func Conn() (*sql.DB, error) {
 }
 
 func GetTransactions(id string) ([]byte, error) {
-    db, err1 := Conn()
-    if err1 != nil {
-        return nil, err1
-    }
-    defer db.Close()
+	db, err1 := Conn()
+	if err1 != nil {
+		return nil, err1
+	}
+	defer db.Close()
 
-    // Use $1 for parameterized query and quote 'user' as it's a reserved keyword
-    // Order by date and time in descending order to get the most recent transaction first
-    rows, err := db.Query(`
+	// Use $1 for parameterized query and quote 'user' as it's a reserved keyword
+	// Order by date and time in descending order to get the most recent transaction first
+	rows, err := db.Query(`
         SELECT iconurl, title, date, time, amount, status 
         FROM transactions 
         WHERE "user" = $1 
         ORDER BY date DESC, time DESC
     `, id)
-    if err != nil {
-        return nil, err
-    }
-    defer rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
 
-    // Slice to hold the results
-    var transactions []TransactionPayload
+	// Slice to hold the results
+	var transactions []TransactionPayload
 
-    // Iterate over the rows
-    for rows.Next() {
-        var transaction TransactionPayload
-        err := rows.Scan(&transaction.IconUrl, &transaction.Title, &transaction.Date, &transaction.Time, &transaction.Amount, &transaction.Status)
-        if err != nil {
-            return nil, err
-        }
-        transactions = append(transactions, transaction)
-    }
+	// Iterate over the rows
+	for rows.Next() {
+		var transaction TransactionPayload
+		err := rows.Scan(&transaction.IconUrl, &transaction.Title, &transaction.Date, &transaction.Time, &transaction.Amount, &transaction.Status)
+		if err != nil {
+			return nil, err
+		}
+		transactions = append(transactions, transaction)
+	}
 
-    // Check for errors from iterating over rows
-    err = rows.Err()
-    if err != nil {
-        return nil, err
-    }
+	// Check for errors from iterating over rows
+	err = rows.Err()
+	if err != nil {
+		return nil, err
+	}
 
-    // Marshal the results into JSON
-    bs, _ := json.Marshal(transactions)
-    return bs, nil
+	// Marshal the results into JSON
+	bs, _ := json.Marshal(transactions)
+	return bs, nil
 }
-
 
 func TransApprove(id string) ([]byte, error) {
 	db, err1 := Conn()
@@ -185,10 +193,46 @@ func SetTransaction(transaction *Transaction) error {
 	}
 	defer db.Close()
 
-	query := `INSERT INTO transactions (iconurl, title, date, time, amount, status, "user")
-              VALUES ($1, $2, $3, $4, $5, $6, $7)`
-	_, err := db.Exec(query, transaction.IconUrl, transaction.Title, transaction.Date, transaction.Time, transaction.Amount, transaction.Status, transaction.User)
+	// Build dynamic query based on whether recipient is provided
+	var query strings.Builder
+	var values []interface{}
+	var valueParams []string
+	paramCount := 1
 
+	// Base columns that are always included - note "user" is quoted
+	columns := []string{"iconurl", "title", "date", "time", "amount", "status", "service", "token", `"user"`}
+	values = []interface{}{
+		transaction.IconUrl,
+		transaction.Title,
+		transaction.Date,
+		transaction.Time,
+		transaction.Amount,
+		transaction.Status,
+		transaction.Service,
+		transaction.TransctionId,
+		transaction.User,
+	}
+
+	// Add receiver if it's not empty
+	if transaction.Recipient != "" {
+		columns = append(columns, "receiver")
+		values = append(values, transaction.Recipient)
+	}
+
+	// Generate the parameter placeholders ($1, $2, etc.)
+	for range values {
+		valueParams = append(valueParams, fmt.Sprintf("$%d", paramCount))
+		paramCount++
+	}
+
+	// Construct the final query
+	query.WriteString("INSERT INTO transactions (")
+	query.WriteString(strings.Join(columns, ", "))
+	query.WriteString(") VALUES (")
+	query.WriteString(strings.Join(valueParams, ", "))
+	query.WriteString(")")
+
+	_, err := db.Exec(query.String(), values...)
 	return err
 }
 
@@ -245,14 +289,14 @@ func SetUser(user *structs.UserData) error {
 	}
 	defer db.Close()
 
-	query := `INSERT INTO users (email, fullname, phone, password)
-              VALUES ($1, $2, $3, $4)`
-	_, err := db.Exec(query, user.Email, user.Fullname, user.Phone, user.Password)
+	query := `INSERT INTO users (email, fullname, phone, user_tag, password)
+              VALUES ($1, $2, $3, $4, $5)`
+	_, err := db.Exec(query, user.Email, user.Fullname, user.Phone, user.UserTag, user.Password)
 
 	return err
 }
 
-func CheckBalance(amount, email string) (string, error) {
+func CheckBalance(amount string, id int) (string, error) {
 	db, err := Conn()
 	if err != nil {
 		return "", err
@@ -265,11 +309,11 @@ func CheckBalance(amount, email string) (string, error) {
 	}
 
 	var wallet float64
-	query := "SELECT wallet FROM users WHERE email = $1"
-	err = db.QueryRow(query, email).Scan(&wallet)
+	query := "SELECT wallet FROM users WHERE id = $1"
+	err = db.QueryRow(query, id).Scan(&wallet)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return "", errors.New("no user found with the provided email")
+			return "", errors.New("no user found with the provided id")
 		}
 		return "", err
 	}
@@ -314,6 +358,63 @@ func UpdateBalance(email, amount string) error {
 	return err
 }
 
+func TransferFunds(amount string, senderId, recipientId int) error {
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	// Start a transaction to ensure atomic operations
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() // Rollback if something goes wrong
+
+	// Query to get the sender's current balance
+	var senderBalance string
+	err = tx.QueryRow(`SELECT wallet FROM users WHERE id = $1`, senderId).Scan(&senderBalance)
+	if err != nil {
+		return fmt.Errorf("sender not found or query failed: %v", err)
+	}
+
+	// Convert sender's balance and amount to float for comparison
+	senderBalanceFloat, err := strconv.ParseFloat(senderBalance, 64)
+	if err != nil {
+		return fmt.Errorf("failed to parse sender's balance: %v", err)
+	}
+	amountFloat, err := strconv.ParseFloat(amount, 64)
+	if err != nil {
+		return fmt.Errorf("failed to parse transfer amount: %v", err)
+	}
+
+	// Check if the sender has enough balance
+	if senderBalanceFloat < amountFloat {
+		return fmt.Errorf("insufficient balance")
+	}
+
+	// Deduct the amount from the sender's wallet
+	_, err = tx.Exec(`UPDATE users SET wallet = wallet - $1 WHERE id = $2`, amount, senderId)
+	if err != nil {
+		return fmt.Errorf("failed to update sender's balance: %v", err)
+	}
+
+	// Add the amount to the recipient's wallet
+	_, err = tx.Exec(`UPDATE users SET wallet = wallet + $1 WHERE id = $2`, amount, recipientId)
+	if err != nil {
+		return fmt.Errorf("failed to update recipient's balance: %v", err)
+	}
+
+	// Commit the transaction to persist changes
+	err = tx.Commit()
+	if err != nil {
+		return fmt.Errorf("failed to commit transaction: %v", err)
+	}
+
+	return nil
+}
+
 func UpdateWallet(email, amount string) error {
 	db, err1 := Conn()
 	if err1 != nil {
@@ -344,7 +445,7 @@ func UpdateWallet(email, amount string) error {
 	return err
 }
 
-func WalletTrans(amount, email string) (string, error) {
+func WalletTrans(amount string, id int) (string, error) {
 	db, err := Conn()
 	if err != nil {
 		return "", err
@@ -357,18 +458,18 @@ func WalletTrans(amount, email string) (string, error) {
 	}
 
 	var wallet float64
-	query := "SELECT wallet FROM users WHERE email = $1"
-	err = db.QueryRow(query, email).Scan(&wallet)
+	query := "SELECT wallet FROM users WHERE id = $1"
+	err = db.QueryRow(query, id).Scan(&wallet)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return "", errors.New("no user found with the provided email")
+			return "", errors.New("no user found with the provided id")
 		}
 		return "", err
 	}
 	new_bal := wallet - amt
-	query1 := `UPDATE users SET wallet = $1 WHERE email = $2`
+	query1 := `UPDATE users SET wallet = $1 WHERE id = $2`
 
-	_, err = db.Exec(query1, new_bal, email)
+	_, err = db.Exec(query1, new_bal, id)
 	if err != nil {
 		return "", err
 	}
@@ -414,8 +515,10 @@ func GetOTP(email string) (string, error) {
 
 	var otp string
 	var expires time.Time
+	// First, get the OTP and expiration time
 	err = db.QueryRow("SELECT pin, expires FROM otp WHERE email = $1", email).Scan(&otp, &expires)
 	if err != nil {
+		// If no OTP found, return the error
 		return "", err
 	}
 
@@ -423,6 +526,13 @@ func GetOTP(email string) (string, error) {
 	if time.Now().After(expires) {
 		return "", fmt.Errorf("OTP has expired")
 	}
+
+	// Update the verified_email field for the user
+	_, err = db.Exec("UPDATE users SET verified_email = TRUE WHERE email = $1", email)
+	if err != nil {
+		return "", fmt.Errorf("Failed to update verified_email: %v", err)
+	}
+
 	return otp, nil
 }
 
@@ -451,8 +561,18 @@ func GetUserbyEmail(email string) (User2, error) {
 	defer db.Close()
 
 	var user User2
-	query := "SELECT fullname, phone, wallet, email, verified_email FROM users WHERE email = $1"
-	err = db.QueryRow(query, email).Scan(&user.Fullname, &user.Phone, &user.Wallet, &user.Email, &user.Verified)
+	// Add `id` and `password` to the SELECT query
+	query := "SELECT id, fullname, phone, wallet, email, verified_email, password, user_tag FROM users WHERE email = $1"
+	err = db.QueryRow(query, email).Scan(
+		&user.ID,
+		&user.Fullname,
+		&user.Phone,
+		&user.Wallet,
+		&user.Email,
+		&user.Verified,
+		&user.Password, // Add password to be used for authentication
+		&user.UserTag,
+	)
 
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -462,6 +582,97 @@ func GetUserbyEmail(email string) (User2, error) {
 	}
 
 	return user, nil
+}
+
+func GetUserbyId(id int) (User2, error) {
+	db, err := Conn()
+	if err != nil {
+		return User2{}, err
+	}
+	defer db.Close()
+
+	var user User2
+	var transactionPin *string
+	var userTag *string
+
+	// Add `id` and `password` to the SELECT query
+	query := "SELECT id, fullname, phone, wallet, email, verified_email, password, transaction_pin, pin_set, user_tag FROM users WHERE id = $1"
+	err = db.QueryRow(query, id).Scan(
+		&user.ID,
+		&user.Fullname,
+		&user.Phone,
+		&user.Wallet,
+		&user.Email,
+		&user.Verified,
+		&user.Password,
+		&transactionPin, // Use the pointer here
+		&user.PinSet,
+		&user.UserTag,
+	)
+
+	// Check if there was an error scanning, other than no rows found
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return User2{}, fmt.Errorf("user not found")
+		}
+		return User2{}, err
+	}
+
+	// If transactionPin is not null, assign it to user
+	if transactionPin != nil {
+		user.TransactionPin = *transactionPin
+	}
+
+	// If user tag is not null, assign it to user
+	if userTag != nil {
+		user.UserTag = *userTag
+	}
+
+	return user, nil
+}
+
+func UpdateTransactionPin(id int, newPin string) error {
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	// Prepare the update query
+	query := "UPDATE users SET transaction_pin = $1 WHERE id = $2"
+	result, err := db.Exec(query, newPin, id)
+	if err != nil {
+		return err
+	}
+
+	// Check if any rows were affected
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return fmt.Errorf("no user found with the given id")
+	}
+
+	return nil
+}
+
+func GetTransactionPin(userID int) (string, error) {
+	db, err := Conn()
+	if err != nil {
+		return "", err
+	}
+	defer db.Close()
+
+	var transactionPin string
+	// Fetch the transaction pin for the user
+	query := "SELECT transaction_pin FROM users WHERE id = $1"
+	err = db.QueryRow(query, userID).Scan(&transactionPin)
+	if err != nil {
+		return "", err
+	}
+	return transactionPin, nil
 }
 
 func StoreResetToken(email string, token string) error {
@@ -559,4 +770,25 @@ func DeleteUser(email string) (string, error) {
 	}
 
 	return "ok", nil
+}
+
+func GetUserDetailsByTag(tag string) (User, error) {
+	db, err := Conn()
+	if err != nil {
+		return User{}, err
+	}
+	defer db.Close()
+
+	var user User
+	query := "SELECT id, fullname, email FROM users WHERE user_tag = $1"
+	err = db.QueryRow(query, tag).Scan(&user.ID, &user.FName, &user.Email)
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return User{}, fmt.Errorf("User not found")
+		}
+		return User{}, err
+	}
+
+	return user, nil
 }

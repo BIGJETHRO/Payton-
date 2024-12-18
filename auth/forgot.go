@@ -29,6 +29,7 @@ type ResetPinBody struct {
 	Password        string `json:"password"`
 	ConfirmPassword string `json:"confirm_password"`
 	Token           string `json:"token"`
+	Email           string `json:"email`
 }
 
 func generateResetToken() (string, error) {
@@ -100,6 +101,7 @@ func SetPassword(w http.ResponseWriter, r *http.Request) {
 	token := pinBody.Token
 	password := pinBody.Password
 	confirmPassword := pinBody.ConfirmPassword
+	email := pinBody.Email
 
 	// Check if the passwords match
 	if confirmPassword != password {
@@ -114,15 +116,14 @@ func SetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = db.ResetPassword(token, hashedPassword)
+	err = db.ResetPassword(email, token, hashedPassword)
 	if err != nil {
 		http.Error(w, "Error resetting password: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	// Respond with success message
-	w.WriteHeader(http.StatusOK)
-	io.WriteString(w, "Password updated successfully")
+	StructureResponse("Password Changed Successfully", "200", "false", "", w)
+
 }
 
 func DeleteUser(w http.ResponseWriter, r *http.Request) {

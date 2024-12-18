@@ -562,7 +562,7 @@ func GetUserbyEmail(email string) (User2, error) {
 
 	var user User2
 	// Add `id` and `password` to the SELECT query
-	query := "SELECT id, fullname, phone, wallet, email, verified_email, password, user_tag FROM users WHERE email = $1"
+	query := "SELECT id, fullname, phone, wallet, email, verified_email, password, user_tag, pin_set FROM users WHERE email = $1"
 	err = db.QueryRow(query, email).Scan(
 		&user.ID,
 		&user.Fullname,
@@ -572,6 +572,7 @@ func GetUserbyEmail(email string) (User2, error) {
 		&user.Verified,
 		&user.Password, // Add password to be used for authentication
 		&user.UserTag,
+		&user.PinSet,
 	)
 
 	if err != nil {
@@ -638,9 +639,9 @@ func UpdateTransactionPin(id int, newPin string) error {
 	}
 	defer db.Close()
 
-	// Prepare the update query
-	query := "UPDATE users SET transaction_pin = $1 WHERE id = $2"
-	result, err := db.Exec(query, newPin, id)
+	// Prepare the update query to update transaction_pin and set pin_set to true
+	query := "UPDATE users SET transaction_pin = $1, pin_set = $2 WHERE id = $3"
+	result, err := db.Exec(query, newPin, true, id)
 	if err != nil {
 		return err
 	}
@@ -711,25 +712,54 @@ func ValidateResetToken(token string) (string, error) {
 	return email, nil
 }
 
-func ResetPassword(token string, newPassword string) error {
+func ResetPassword(email string, token string, newPassword string) error {
 	db, err := Conn()
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
-	// Validate the token
-	email, err := ValidateResetToken(token)
+	// First verify that a user exists with matching email and token and token hasn't expired
+	var exists bool
+	verifyQuery := `
+		SELECT EXISTS (
+			SELECT 1 FROM users 
+			WHERE email = $1 
+			AND reset_token = $2 
+			AND reset_token_expiry > CURRENT_TIMESTAMP
+		)`
+	err = db.QueryRow(verifyQuery, email, token).Scan(&exists)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return fmt.Errorf("invalid or expired reset token")
+	}
+
+	// Update the password and clear the reset token
+	updateQuery := `
+		UPDATE users 
+		SET password = $1, 
+		    reset_token = NULL, 
+		    reset_token_expiry = NULL 
+		WHERE email = $2 
+		AND reset_token = $3`
+	result, err := db.Exec(updateQuery, newPassword, email, token)
 	if err != nil {
 		return err
 	}
 
-	// Update the password in the database and clear the reset token
-	query := `UPDATE users SET password = $1, reset_token = NULL, reset_token_expiry = NULL WHERE email = $2`
-	_, err = db.Exec(query, newPassword, email)
-	return err
-}
+	// Double check that the update affected a row
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rowsAffected == 0 {
+		return fmt.Errorf("password reset failed")
+	}
 
+	return nil
+}
 func DeleteUser(email string) (string, error) {
 	db, err := Conn()
 	if err != nil {

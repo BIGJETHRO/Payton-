@@ -102,9 +102,18 @@ func TransferToUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	amountInt, err := strconv.Atoi(amount)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]string{
+			"error": "Invalid amount format",
+		})
+		return
+	}
+
 	// Return a success response
-	response := map[string]string{
-		"amount":           amount,
+	response := map[string]interface{}{
+		"amount":           amountInt,
 		"status":           "success",
 		"phone":            user.Phone,
 		"email":            user.Email,

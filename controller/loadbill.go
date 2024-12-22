@@ -15,17 +15,7 @@ func LoadBillers(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, err.Error())
 		return
 	}
-	//io.WriteString(w, string(resp))
-	// var response *structs.ElectricityPaymentOption
-	// err = json.Unmarshal(resp, &response)
-	// if err != nil {
-	// 	io.WriteString(w, err.Error())
-	// }
-
-	// jsn, err := json.Marshal(response)
-	// if err != nil {
-	// 	log.Fatal(err)
-	// }
+	
 
 	io.WriteString(w, string(resp))
 
@@ -49,17 +39,6 @@ func PayBill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// var response *Structs.ElectricityPaymentOption
-	// err = json.Unmarshal(resp, &response)
-	// if err != nil {
-	// 	io.WriteString(w, err.Error())
-	// 	return
-	// }
 
-	// jsn, err := json.Marshal(response)
-	// if err != nil {
-	// 	log.Fatal(err)
-	// }
-	//fmt.Println(jsn)
 	io.WriteString(w, string(resp))
 }

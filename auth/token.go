@@ -3,11 +3,19 @@ package auth
 import (
 	"fmt"
 	"time"
-
+	"os"
 	"github.com/golang-jwt/jwt/v5"
 )
 
-var secretKey = []byte("secret-key")
+func getSecretKey() ([]byte, error) {
+	secret := os.Getenv("JWT_SECRET_KEY")
+	if secret == "" {
+		return nil, fmt.Errorf("JWT_SECRET_KEY environment variable is not set")
+	}
+	return []byte(secret), nil
+}
+
+
 
 func CreateToken(username string) (string, error) {
     token := jwt.NewWithClaims(jwt.SigningMethodHS256, 
@@ -15,6 +23,11 @@ func CreateToken(username string) (string, error) {
         "username": username, 
         "exp": time.Now().Add(time.Hour * 24).Unix(), 
         })
+
+		secretKey, err := getSecretKey() // Get the secret key
+	if err != nil {
+		return "", fmt.Errorf("failed to get secret key: %w", err)
+	}
 
     tokenString, err := token.SignedString(secretKey)
     if err != nil {
@@ -25,6 +38,13 @@ func CreateToken(username string) (string, error) {
 }
 
 func VerifyTokenAndGetUsername(tokenString string) (string, error) {
+	
+	
+	secretKey, err := getSecretKey() // Get the secret key
+	if err != nil {
+		return "", fmt.Errorf("failed to get secret key: %w", err)
+	}
+	
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 		return secretKey, nil
 	})

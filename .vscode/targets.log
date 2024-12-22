@@ -6,8 +6,11 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 # PARTICULAR PURPOSE.
 
 # This program built for i386-apple-darwin11.3.0
+ 
+make: *** No rule to make target `all'.  Stop.
 
-# Make data base, printed on Wed Dec 18 15:04:52 2024
+
+# Make data base, printed on Sun Dec 22 22:51:36 2024
 
 # Variables
 
@@ -19,8 +22,9 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 VSCODE_CRASH_REPORTER_PROCESS_TYPE = extensionHost
 # environment
 NVM_INC = /Users/APPLE/.nvm/versions/node/v20.17.0/include/node
-# automatic
-?D = $(patsubst %/,%,$(dir $?))
+# environment
+VSCODE_PROCESS_TITLE = extension-host [2-3]
+ 
 # automatic
 @D = $(patsubst %/,%,$(dir $@))
 # automatic
@@ -30,21 +34,19 @@ CURDIR := /Users/APPLE/Desktop/Ehiiz Code/paytonapi-main
 # makefile
 SHELL = /bin/sh
 # environment
-VSCODE_NLS_CONFIG = {"userLocale":"en-us","osLocale":"en-us","resolvedLanguage":"en","defaultMessagesFile":"/Applications/Visual Studio Code.app/Contents/Resources/app/out/nls.messages.json","locale":"en-us","availableLanguages":{}}
+VSCODE_NLS_CONFIG = {"userLocale":"en-us","osLocale":"en-us","resolvedLanguage":"en","defaultMessagesFile":"/Applications/Cursor.app/Contents/Resources/app/out/nls.messages.json","locale":"en-us","availableLanguages":{}}
 # environment
 _ = /usr/bin/make
+# automatic
+?D = $(patsubst %/,%,$(dir $?))
 # makefile
 MAKEFILE_LIST := 
 # environment
-__CFBundleIdentifier = com.microsoft.VSCode
+__CFBundleIdentifier = com.todesktop.230313mzl4w4u92
 # environment
 VSCODE_CWD = /
 # environment
-GOPROXY = https://proxy.golang.org,direct
-# environment
 PATH = /Users/APPLE/.nvm/versions/node/v20.17.0/bin:/opt/local/bin:/opt/local/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/Library/Apple/usr/bin:/usr/local/go/bin:/Users/APPLE/flutter/bin:/Users/APPLE/flutter/bin/cache/dart-sdk/bin:/Users/APPLE/Library/Android/sdk/platform-tools:/Users/APPLE/Library/Android/sdk/cmdline-tools/latest/bin
-# environment
-GOPATH = /Users/APPLE/go
 # environment
 NVM_BIN = /Users/APPLE/.nvm/versions/node/v20.17.0/bin
 # environment
@@ -54,7 +56,7 @@ ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.Jf5LrXv1yk/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.A88qXOcwNY/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
@@ -64,21 +66,19 @@ ORIGINAL_XDG_CURRENT_DESKTOP = undefined
 # environment
 MANPATH = /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/share/man:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/usr/share/man:/Applications/Xcode.app/Contents/Developer/usr/share/man:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/share/man:
 # environment
-GOMODCACHE = /Users/APPLE/go/pkg/mod
+VSCODE_AMD_ENTRYPOINT = vs/workbench/api/node/extensionHostProcess
 # environment
 HOME = /Users/APPLE
 # default
 MAKEFILEPATH := /Applications/Xcode.app/Contents/Developer/Makefiles
 # environment
-VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Code/CachedData/138f619c86f1199955d53b4166bef66ef252935c
+VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Cursor/CachedData/1d610252e6812bf33245763f0742a534fd0f1d90
 # environment
 LOGNAME = APPLE
 # environment
 APPLICATION_INSIGHTS_NO_DIAGNOSTIC_CHANNEL = true
 # environment
 NVM_CD_FLAGS = -q
-# environment
-GOTELEMETRY_GOPLS_CLIENT_START_TIME = 1734034734
 # environment
 VSCODE_HANDLES_UNCAUGHT_ERRORS = true
 # automatic
@@ -91,8 +91,6 @@ MAKE = $(MAKE_COMMAND)
 MAKECMDGOALS := all
 # environment
 SHLVL = 1
-# environment
-VSCODE_ESM_ENTRYPOINT = vs/workbench/api/node/extensionHostProcess
 # default
 MAKE_VERSION := 3.81
 # environment
@@ -110,7 +108,7 @@ TMPDIR = /var/folders/jj/m_fhslfs35d5vqzjmk7bw35r0000gn/T/
 # automatic
 *F = $(notdir $*)
 # environment
-VSCODE_IPC_HOOK = /Users/APPLE/Library/Application Support/Code/1.96-main.sock
+VSCODE_IPC_HOOK = /Users/APPLE/Library/Application Support/Cursor/0.44-main.sock
 # environment
 MallocNanoZone = 0
 # makefile
@@ -122,11 +120,9 @@ MFLAGS = -Rrqp
 # environment
 NVM_DIR = /Users/APPLE/.nvm
 # environment
-XPC_SERVICE_NAME = application.com.microsoft.VSCode.18124387.18124393
+XPC_SERVICE_NAME = application.com.todesktop.230313mzl4w4u92.19920617.19920623
 # automatic
 +D = $(patsubst %/,%,$(dir $+))
-# environment
-GOTELEMETRY_GOPLS_CLIENT_TOKEN = 593
 # automatic
 +F = $(notdir $+)
 # environment
@@ -150,9 +146,10 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 9548
+VSCODE_PID = 3526
 # variable set hash-table stats:
-# Load=70/1024=7%, Rehash=0, Collisions=1/91=1%
+# Load=66/1024=6%, Rehash=0, Collisions=2/87=2%
+ 
 
 # Pattern-specific Variable Values
 
@@ -234,8 +231,6 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Wed Dec 18 15:04:52 2024
+# Finished Make data base on Sun Dec 22 22:51:36 2024
 
  
-make: *** No rule to make target `all'.  Stop.
-

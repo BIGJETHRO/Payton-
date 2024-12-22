@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"log"
+	"os"
 	"strings"
 	"time"
 
@@ -58,23 +60,43 @@ type TransactionPayload struct {
 }
 
 func Conn() (*sql.DB, error) {
-	// PostgreSQL connection string
-	dsn := "postgres://payton:securepassword@localhost:5432/payton?sslmode=disable"
+
+	// Get the environment (development, production, etc.)
+	serverEnv := os.Getenv("GO_ENV")
+
+	// Select DSN based on environment
+	var dsn string
+	if serverEnv == "development" {
+		dsn = os.Getenv("TEST_POSTGRESS_URL")
+	} else {
+		dsn = os.Getenv("PROD_POSTGRESS_URL")
+	}
+
+	// Ensure DSN is not empty
+	if dsn == "" {
+		log.Fatalf("Database connection string (DSN) is not set for environment: %s", serverEnv)
+	}
 
 	// Open a connection to the database
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
 		return nil, err
 	}
-	db.SetConnMaxLifetime(time.Minute * 3)
+
+	// Set connection pool settings
+	db.SetConnMaxLifetime(3 * time.Minute)
+	db.SetMaxOpenConns(10) // Set to a suitable number for your app
+	db.SetMaxIdleConns(5)
 
 	// Ping the database to verify connection
 	err = db.Ping()
 	if err != nil {
 		return nil, err
 	}
+
 	return db, nil
 }
+
 
 func GetTransactions(id string) ([]byte, error) {
 	db, err1 := Conn()

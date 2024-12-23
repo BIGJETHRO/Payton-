@@ -221,6 +221,8 @@ func PurchaseService(serviceId, amount, requestId, phone string,  billersCode, v
 	
 	
 	u.RawQuery = params.Encode()
+	 // Log the full URL with parameters
+	 fmt.Println("Full Request URL:", u.String())
 	
 	req, _ := http.NewRequest("POST", u.String(), nil)
 	

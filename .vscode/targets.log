@@ -10,7 +10,7 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 make: *** No rule to make target `all'.  Stop.
 
 
-# Make data base, printed on Sun Dec 22 22:51:36 2024
+# Make data base, printed on Mon Dec 23 18:13:27 2024
 
 # Variables
 
@@ -23,8 +23,7 @@ VSCODE_CRASH_REPORTER_PROCESS_TYPE = extensionHost
 # environment
 NVM_INC = /Users/APPLE/.nvm/versions/node/v20.17.0/include/node
 # environment
-VSCODE_PROCESS_TITLE = extension-host [2-3]
- 
+VSCODE_PROCESS_TITLE = extension-host [1-2]
 # automatic
 @D = $(patsubst %/,%,$(dir $@))
 # automatic
@@ -32,6 +31,7 @@ VSCODE_PROCESS_TITLE = extension-host [2-3]
 # makefile
 CURDIR := /Users/APPLE/Desktop/Ehiiz Code/paytonapi-main
 # makefile
+ 
 SHELL = /bin/sh
 # environment
 VSCODE_NLS_CONFIG = {"userLocale":"en-us","osLocale":"en-us","resolvedLanguage":"en","defaultMessagesFile":"/Applications/Cursor.app/Contents/Resources/app/out/nls.messages.json","locale":"en-us","availableLanguages":{}}
@@ -56,7 +56,7 @@ ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.A88qXOcwNY/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.umeTE4OFWl/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
@@ -72,7 +72,7 @@ HOME = /Users/APPLE
 # default
 MAKEFILEPATH := /Applications/Xcode.app/Contents/Developer/Makefiles
 # environment
-VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Cursor/CachedData/1d610252e6812bf33245763f0742a534fd0f1d90
+VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Cursor/CachedData/f3b5a63019e4e2283033b4db987a35f8413c7570
 # environment
 LOGNAME = APPLE
 # environment
@@ -120,7 +120,7 @@ MFLAGS = -Rrqp
 # environment
 NVM_DIR = /Users/APPLE/.nvm
 # environment
-XPC_SERVICE_NAME = application.com.todesktop.230313mzl4w4u92.19920617.19920623
+XPC_SERVICE_NAME = application.com.todesktop.230313mzl4w4u92.20157870.20157876
 # automatic
 +D = $(patsubst %/,%,$(dir $+))
 # automatic
@@ -146,10 +146,9 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 3526
+VSCODE_PID = 2103
 # variable set hash-table stats:
 # Load=66/1024=6%, Rehash=0, Collisions=2/87=2%
- 
 
 # Pattern-specific Variable Values
 
@@ -157,9 +156,9 @@ VSCODE_PID = 3526
 
 # Directories
 
-# . (device 16777220, inode 12825612): 21 files, no impossibilities.
+# . (device 16777220, inode 12825612): 23 files, no impossibilities.
 
-# 21 files, no impossibilities in 1 directories.
+# 23 files, no impossibilities in 1 directories.
 
 # Implicit Rules
 
@@ -186,6 +185,7 @@ all:
 Makefile:
 #  A default, MAKEFILES, or -include/sinclude makefile.
 #  Implicit rule search has been done.
+ 
 #  File does not exist.
 #  File has been updated.
 #  Failed to be updated.
@@ -231,6 +231,6 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Sun Dec 22 22:51:36 2024
+# Finished Make data base on Mon Dec 23 18:13:27 2024
 
  

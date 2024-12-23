@@ -7,7 +7,7 @@ import (
 	"app/models"
 	"encoding/json"
 	"strconv"
-
+	"fmt"
 	"io"
 	"net/http"
 
@@ -207,11 +207,16 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	// Call the Purchase Service model function
 	resp, err := models.PurchaseService(serviceId, amount, reqID, phone, billersCode, variationCode, subscriptionType, quantity)
 	if err != nil {
+		
+		  
 		io.WriteString(w, err.Error())
 		http.Error(w, "Failed to purchase service", http.StatusInternalServerError)
 		return
 	}
 
+
+	   // Log both the error and response
+	fmt.Printf("PurchaseService Response: %s\n", string(resp))
 	var response models.ApiResponse
 	err = json.Unmarshal(resp, &response)
 	if err != nil {

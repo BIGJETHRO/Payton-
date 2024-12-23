@@ -83,8 +83,8 @@ func UpdateTransactionPin(w http.ResponseWriter, r *http.Request) {
 
 	// Decode the JSON request body
 	var TransactionPinBody struct {
-		TransactionPin string `json:"transaction_pin"`
-		Password       string `json:"password"`
+		OldTransactionPin string `json:"old_pin"`
+		NewTransactionPin       string `json:"new_pin"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&TransactionPinBody); err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
@@ -93,8 +93,8 @@ func UpdateTransactionPin(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	// Get the transaction pin from the request body
-	transactionPin := TransactionPinBody.TransactionPin
-	password := TransactionPinBody.Password
+	oldPin := TransactionPinBody.OldTransactionPin
+	newPin := TransactionPinBody.NewTransactionPin
 
 	userId, err := strconv.Atoi(username)
 	if err != nil {
@@ -109,15 +109,15 @@ func UpdateTransactionPin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	match := CheckPasswordHash(password, user.Password)
+	match := CheckPasswordHash(oldPin, user.TransactionPin)
 
 	if !match {
-		http.Error(w, "Invalid password", http.StatusUnauthorized)
+		http.Error(w, "Invalid pin", http.StatusUnauthorized)
 		return
 	}
 
 	// Hash the transaction pin before saving it
-	hashedPin, err := HashPassword(transactionPin)
+	hashedPin, err := HashPassword(newPin)
 	if err != nil {
 		http.Error(w, "Error hashing transaction pin", http.StatusInternalServerError)
 		return

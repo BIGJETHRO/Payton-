@@ -437,7 +437,7 @@ func TransferFunds(amount string, senderId, recipientId int) error {
 	return nil
 }
 
-func UpdateWallet(email, amount string) error {
+func UpdateWallet(id int, amount string) error {
 	db, err1 := Conn()
 	if err1 != nil {
 		return err1
@@ -450,19 +450,19 @@ func UpdateWallet(email, amount string) error {
 	}
 
 	var wallet float64
-	query := "SELECT wallet FROM users WHERE email = $1"
-	err = db.QueryRow(query, email).Scan(&wallet)
+	query := "SELECT wallet FROM users WHERE id = $1"
+	err = db.QueryRow(query, id).Scan(&wallet)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return errors.New("no user found with the provided email")
+			return errors.New("no user found with the provided id")
 		}
 		return err
 	}
 
 	new_balance := amt + wallet
 
-	query1 := `UPDATE users SET wallet = $1 WHERE email = $2`
-	_, err = db.Exec(query1, new_balance, email)
+	query1 := `UPDATE users SET wallet = $1 WHERE id = $2`
+	_, err = db.Exec(query1, new_balance, id)
 
 	return err
 }

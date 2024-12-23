@@ -12,7 +12,7 @@ import (
 
 type UpdateWalletRequest struct {
 	Amount string `json:"amount"`
-	Stat   string `json:"stat"`
+	Stat   string `json:"status"`
 }
 
 func StructureResponse(message, status, error1 string, data interface{}, writer http.ResponseWriter) {
@@ -110,6 +110,12 @@ func UpdateWallet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	userId, err := strconv.Atoi(username)
+	if err != nil {
+		http.Error(w, "Invalid user ID format", http.StatusBadRequest)
+		return
+	}
+
 	amount := req.Amount
 	stat := req.Stat
 
@@ -137,7 +143,7 @@ func UpdateWallet(w http.ResponseWriter, r *http.Request) {
 		}
 	} else {
 
-		err := db.UpdateWallet(username, amount)
+		err := db.UpdateWallet(userId, amount)
 		if err != nil {
 			io.WriteString(w, "error updating wallet balance")
 			w.WriteHeader(202)
@@ -148,7 +154,7 @@ func UpdateWallet(w http.ResponseWriter, r *http.Request) {
 			Title:   "Wallet TopUp",
 			Date:    date,
 			Time:    time,
-			Amount:  "₦" + amount,
+			Amount:  amount,
 			Status:  trans_stat,
 			User:    username,
 		}

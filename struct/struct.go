@@ -21,12 +21,12 @@ type BillerCategoriesResponse struct {
 }
 
 type UserBankDetails struct {
-	BankName      string `json:"BankName"`
-	AccountNumber string `json:"AccountNumber"`
-	AccountName   string `json:"AccountName"`
-	BankCode      string `json:"BankCode"`
-	RecipientId   string `json:"RecipientId"`
-	UserId        int    `json:"UserId"`
+	BankName      string `json:"bankName"`
+	AccountNumber string `json:"accountNumber"`
+	AccountName   string `json:"accountName"`
+	BankCode      string `json:"bankCode"`
+	RecipientId   string `json:"recipientId"`
+	UserId        int    `json:"userId"`
 }
 
 type Biller struct {

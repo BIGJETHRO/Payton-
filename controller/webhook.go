@@ -152,7 +152,7 @@ func HandlePaystackWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleTransferSuccess(data PaystackWebhookData) {
-	err := db.UpdateTransactionStatus(data.Data.TransferCode, "success")
+	err := db.UpdateTransactionStatus(data.Data.TransferCode, "Approved")
 	if err != nil {
 		log.Printf("Error updating transaction status: %v", err)
 	}
@@ -175,7 +175,7 @@ func handleTransferFailed(data PaystackWebhookData) {
 		log.Printf("Error fetching user: %v", err)
 	}
 
-	err = db.UpdateTransactionStatus(data.Data.TransferCode, "failed")
+	err = db.UpdateTransactionStatus(data.Data.TransferCode, "Declined")
 	if err != nil {
 		log.Printf("Error updating transaction status: %v", err)
 	}

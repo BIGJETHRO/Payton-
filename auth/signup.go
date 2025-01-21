@@ -13,6 +13,13 @@ import (
 	"strconv"
 )
 
+type SignUpRequest struct {
+	Fullname string `json:"fullname" validate:"required"`
+	Email    string `json:"email" validate:"required,email"`
+	Password string `json:"password" validate:"required"`
+	Phone    string `json:"phone" validate:"required"`
+}
+
 func StructureResponse(message, status, error1 string, data interface{}, writer http.ResponseWriter) {
 	data21 := &structs.UserResponse{
 		Message:  message,
@@ -31,74 +38,65 @@ func StructureResponse(message, status, error1 string, data interface{}, writer 
 
 }
 
-func generateOTP(email string) (string, error) {
+func generateOTP() (string, error) {
 	// Generate a random 6-digit OTP
 	otp := fmt.Sprintf("%04d", rand.Intn(10000))
 	return otp, nil
 }
 
 func RegisterUser(w http.ResponseWriter, r *http.Request) {
-	var user structs.UserData
+	w.Header().Set("Content-Type", "application/json")
+
+	var user SignUpRequest
 	// Decode the JSON request body into the struct
 	err := json.NewDecoder(r.Body).Decode(&user)
 	if err != nil {
-		StructureResponse("Unable to decode JSON request body", "400", "true", "", w)
-		return
-	}
-
-	// Check if the required fields are empty
-	if user.Fullname == "" {
-		StructureResponse("Empty name field", "400", "true", "", w)
-		return
-	}
-	if user.Email == "" {
-		StructureResponse("Empty email field", "400", "true", "", w)
-		return
-	}
-	if user.Password == "" {
-		StructureResponse("Empty password field", "400", "true", "", w)
-		return
-	}
-	if user.Phone == "" {
-		StructureResponse("Empty phone number field", "400", "true", "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error decoding user data"))
 		return
 	}
 
 	// Hash the password
 	hash, _ := HashPassword(user.Password)
 
-	// Escape input fields
-	user.Fullname = helper.FormatAndEscape(user.Fullname)
-	user.Email = helper.FormatAndEscape(user.Email)
-	user.Password = helper.FormatAndEscape(hash)
-	user.Phone = helper.FormatAndEscape(user.Phone)
+	// // Escape input fields
+	// user.Fullname = helper.FormatAndEscape(user.Fullname)
+	// user.Email = helper.FormatAndEscape(user.Email)
+	user.Password = hash
+	//user.Phone = helper.FormatAndEscape(user.Phone)
 
 	// Check if the email already exists
 	exists, err := db.EmailExists(user.Email)
 	if err != nil {
-		StructureResponse("Error checking user", "400", err.Error(), "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error checking user"))
 		return
 	}
 	if exists {
-		StructureResponse("Email already exists", "400", "true", "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Email already exists"))
 		return
 	}
 
 	// Generate a unique user_tag based on Email and Fullname
 	tag := helper.GenerateUserTag(user.Email, user.Fullname)
 
-	// Set the user_tag to the user struct
-	user.UserTag = tag
-
 	// Save the user to the database
-	err1 := db.SetUser(&user)
+	err1 := db.SetUser(&structs.UserData{
+		Email:    user.Email,
+		Password: user.Password,
+		Phone:    user.Phone,
+		Fullname: user.Fullname,
+		UserTag:  tag,
+	})
 	if err1 != nil {
-		StructureResponse("Error creating user", "400", err1.Error(), "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error creating user"))
 		return
 	}
 
 	// Generate OTP code
-	otp, _ := generateOTP(user.Email)
+	otp, _ := generateOTP()
 	// Send OTP mail to the user's email
 	mail.OtpMail(user.Email, otp)
 	// Store OTP pin in the database
@@ -106,22 +104,28 @@ func RegisterUser(w http.ResponseWriter, r *http.Request) {
 
 	user.Password = ""
 
-	// Respond with a success message
-	StructureResponse("User created successfully", "200", "", user, w)
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(user, "Successfully created user"))
+
 }
 
 func VerifyOtp(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
 	email := r.Header.Get("email")
 	otp := r.Header.Get("otp")
 
 	storedOTP, err := db.GetOTP(email)
 	if err != nil {
-		StructureResponse(err.Error(), "400", "true", "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse(err.Error()))
 		return
 	}
 	if storedOTP != otp {
-		StructureResponse("Invalid OTP", "400", "true", "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid OTP"))
 		return
 	}
-	StructureResponse("Account Verified Successfully", "200", "false", "", w)
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(nil, "Account Verified Successfully"))
 }

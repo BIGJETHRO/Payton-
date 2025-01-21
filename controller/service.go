@@ -5,16 +5,15 @@ import (
 	"app/db"
 	"app/helper"
 	"app/models"
+	structs "app/struct"
 	"encoding/json"
-	"strconv"
-	"fmt"
-	"io"
 	"net/http"
+	"strconv"
 
 	"github.com/gorilla/mux"
 )
 
-var PurchaseBody struct {
+type PurchaseBodyRequest struct {
 	BillersCode      string `json:"recipient,omit_empty"`     //Optional
 	SubscriptionType string `json:"payment_type,omitempty"`   // Optional field
 	VariationCode    string `json:"variation_code,omitempty"` // Optional
@@ -22,7 +21,7 @@ var PurchaseBody struct {
 	Phone            string `json:"phone"`
 	RequestID        string `json:"request_id"`
 	Quantity         string `json:"quantity,omitempty"` // Optional field
-	TransactionPin   string `json:"transaction_pin"`
+	TransactionPin   string `json:"transaction_pin" validate:"required,len=4"`
 }
 
 type Service struct {
@@ -35,12 +34,20 @@ type Service struct {
 	Image          string `json:"image"`
 }
 
+type ServiceRequestBody struct {
+	BillersCode string `json:"recipient" validate:"required"`
+	MeterType   string `json:"meter_type,omitempty"` // Optional field
+}
+
 // Define the ServiceResponse struct
 type ServiceResponse struct {
 	Content []Service `json:"content"`
 }
 
 func GetServices(w http.ResponseWriter, r *http.Request) {
+	// Set the Content-Type header to JSON
+	w.Header().Set("Content-Type", "application/json")
+
 	// Extract serviceType from URL parameters using mux
 	params := mux.Vars(r)
 	serviceType := params["service-type"]
@@ -48,7 +55,8 @@ func GetServices(w http.ResponseWriter, r *http.Request) {
 	// Fetch the response using the models.Services function
 	resp, err := models.Services(serviceType)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Unable to fetching services"))
 		return
 	}
 
@@ -56,51 +64,50 @@ func GetServices(w http.ResponseWriter, r *http.Request) {
 	var response ServiceResponse
 	err = json.Unmarshal([]byte(resp), &response)
 	if err != nil {
-		http.Error(w, "Failed to parse JSON response", http.StatusInternalServerError)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("failed to parse json response"))
 		return
 	}
-
-	// Set the Content-Type header to JSON
-	w.Header().Set("Content-Type", "application/json")
 
 	// Encode only the content field of the response to JSON and write it
-	if err := json.NewEncoder(w).Encode(response.Content); err != nil {
-		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
-		return
-	}
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(response.Content, "Successfully fetched variants from service"))
+
 }
 
 func GetServiceVariations(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
 	params := mux.Vars(r)
 	serviceId := params["service-id"]
 
 	resp, err := models.ServiceId(serviceId)
 
 	if err != nil {
-		io.WriteString(w, err.Error())
-		w.WriteHeader(500)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Unable to fetching variants from service"))
 		return
 	}
 
-	io.WriteString(w, string(resp))
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(resp, "Successfully fetched variants from service"))
 
 }
 
 func VerifyService(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
 	params := mux.Vars(r)
 
 	serviceId := params["service-id"]
 	serviceType := params["service-type"]
 
 	// Extract billersCode and meterType from the request body
-	var reqBody struct {
-		BillersCode string `json:"recipient"`
-		MeterType   string `json:"meter_type,omitempty"` // Optional field
-	}
+	var reqBody ServiceRequestBody
 
 	if err := json.NewDecoder(r.Body).Decode(&reqBody); err != nil {
-
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid request body"))
 		return
 	}
 	defer r.Body.Close()
@@ -116,46 +123,54 @@ func VerifyService(w http.ResponseWriter, r *http.Request) {
 	// Call the VerifyService model function
 	resp, err := models.VerifyService(serviceId, billersCode, serviceType, meterType)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error verifying service" + err.Error()))
 		return
 	}
 
 	// Write the response
-	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	if _, err := w.Write(resp); err != nil {
-		http.Error(w, "Failed to write response", http.StatusInternalServerError)
-	}
+	json.NewEncoder(w).Encode(structs.StructureResponse(resp, "Service verified successfully"))
+
 }
 
 func PurchaseService(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	// Get username from context
 	username, ok := r.Context().Value("username").(string)
 	if !ok || username == "" {
-		http.Error(w, "Unauthorized: missing username in context", http.StatusUnauthorized)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Unauthorized: missing username in context"))
 		return
 	}
 
 	userId, err := strconv.Atoi(username)
 	if err != nil {
-		http.Error(w, "Invalid user ID format", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid user ID format"))
 		return
 	}
 
-	// Extract service id and service type from URL parameters
+	// Extract service ID and service type from URL parameters
 	params := mux.Vars(r)
 	serviceId := params["service-id"]
 	serviceType := params["service-type"]
 
-	// Generate the full request ID
+	var PurchaseBody PurchaseBodyRequest
+
+	// Generate request ID
 	reqID, _ := helper.GenerateRequestID(12)
 
+	// Decode request body
 	if err := json.NewDecoder(r.Body).Decode(&PurchaseBody); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid request body"))
 		return
 	}
 	defer r.Body.Close()
 
-	// Extract values from the decoded body
+	// Extract fields from the decoded body
 	amount := PurchaseBody.Amount
 	phone := PurchaseBody.Phone
 	transactionPin := PurchaseBody.TransactionPin
@@ -163,145 +178,123 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	time := helper.GetTime()
 
 	// Handle optional fields
-	var subscriptionType *string
-	if PurchaseBody.SubscriptionType != "" {
-		subscriptionType = &PurchaseBody.SubscriptionType
-	}
+	subscriptionType := optionalString(PurchaseBody.SubscriptionType)
+	billersCode := optionalString(PurchaseBody.BillersCode)
+	variationCode := optionalString(PurchaseBody.VariationCode)
+	quantity := optionalString(PurchaseBody.Quantity)
 
-	var billersCode *string
-	if PurchaseBody.BillersCode != "" {
-		billersCode = &PurchaseBody.BillersCode
-	}
-
-	var variationCode *string
-	if PurchaseBody.VariationCode != "" {
-		variationCode = &PurchaseBody.VariationCode
-	}
-
-	var quantity *string
-	if PurchaseBody.Quantity != "" {
-		quantity = &PurchaseBody.Quantity
-	}
-
-	// Retrieve user from DB
+	// Retrieve user from database
 	user, err := db.GetUserbyId(userId)
 	if err != nil {
-		http.Error(w, "User not found", http.StatusNotFound)
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("User not found"))
 		return
 	}
 
-	// Validate the transaction pin
+	// Validate transaction pin
 	match := auth.CheckPasswordHash(transactionPin, user.TransactionPin)
 	if !match {
-		http.Error(w, "Invalid transaction pin", http.StatusUnauthorized)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid transaction pin"))
 		return
 	}
 
-	// Check if user has sufficient balance
+	// Check user balance
 	_, err = db.CheckBalance(amount, userId)
 	if err != nil {
-		http.Error(w, "Insufficient balance "+err.Error(), http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Insufficient balance: " + err.Error()))
 		return
 	}
 
-	// Call the Purchase Service model function
+	// Call the purchase service model function
 	resp, err := models.PurchaseService(serviceId, amount, reqID, phone, billersCode, variationCode, subscriptionType, quantity)
 	if err != nil {
-		
-		  
-		io.WriteString(w, err.Error())
-		http.Error(w, "Failed to purchase service", http.StatusInternalServerError)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to purchase service: " + err.Error()))
 		return
 	}
 
-
-	   // Log both the error and response
-	fmt.Printf("PurchaseService Response: %s\n", string(resp))
 	var response models.ApiResponse
 	err = json.Unmarshal(resp, &response)
 	if err != nil {
-		io.WriteString(w, err.Error())
-		http.Error(w, "Failed to parse response", http.StatusInternalServerError)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to parse response: " + err.Error()))
 		return
 	}
 
-	// Handle image assignment based on service type
-	var image string
-	switch serviceType {
-	case "electricity-bill":
-		image = "assets/images/Light.svg"
-	case "tv-subscription":
-		image = "assets/images/cable.svg"
-	case "airtime":
-		image = "assets/images/airtime.svg"
-	case "data":
-		image = "assets/images/data.svg"
-	default:
-		image = "assets/images/data.svg"
-	}
+	// Assign appropriate image based on service type
+	image := getServiceImage(serviceType)
 
-	// Handle transaction status based on response code
+	// Handle transaction status
 	var transStat string
 	if response.Code != "000" {
 		transStat = "Declined"
-		trans := &db.Transaction{
-			IconUrl:      image,
-			Title:        serviceId,
-			Date:         date,
-			Time:         time,
-			Amount:       amount,
-			Status:       transStat,
-			TransctionId: reqID,
-			Service:      serviceType,
-			User:         username,
-		}
-		err := db.SetTransaction(trans)
-		if err != nil {
-			io.WriteString(w, err.Error())
-			http.Error(w, "Failed to save transaction", http.StatusBadRequest)
-			return
-		}
+		saveTransaction(image, serviceId, date, time, amount, transStat, username, reqID, serviceType, w)
 
 		w.WriteHeader(http.StatusInternalServerError)
-		response := map[string]string{
+		json.NewEncoder(w).Encode(structs.StructureResponse(map[string]string{
 			"message": "Transaction Declined",
 			"status":  transStat,
 			"service": serviceId,
-		}
-		respBytes, _ := json.Marshal(response)
-		w.Write(respBytes)
+		}, "Transaction declined"))
 		return
-	} else {
-		transStat = "Approved"
-		db.WalletTrans(amount, userId)
-
-		trans := &db.Transaction{
-			IconUrl:      image,
-			Title:        serviceId,
-			Date:         date,
-			Time:         time,
-			Amount:       amount,
-			Status:       transStat,
-			User:         username,
-			TransctionId: reqID,
-			Service:      serviceType,
-		}
-		err := db.SetTransaction(trans)
-		if err != nil {
-			io.WriteString(w, err.Error())
-			http.Error(w, "Failed to save transaction", http.StatusInternalServerError)
-			return
-		}
 	}
 
-	// Format the response and send it to the client
+	transStat = "Approved"
+	db.WalletTrans(amount, userId)
+	saveTransaction(image, serviceId, date, time, amount, transStat, username, reqID, serviceType, w)
+
+	// Format response and send to client
 	formattedResp, err := models.FormatResponse(resp, serviceType)
 	if err != nil {
-		io.WriteString(w, err.Error())
-		http.Error(w, "Failed to format response", http.StatusInternalServerError)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to format response: " + err.Error()))
 		return
 	}
 
-	simp, _ := json.Marshal(formattedResp)
-	io.WriteString(w, string(simp))
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(formattedResp, "Purchase successful"))
+}
+
+// Helper functions
+func optionalString(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
+func getServiceImage(serviceType string) string {
+	switch serviceType {
+	case "electricity-bill":
+		return "assets/images/Light.svg"
+	case "tv-subscription":
+		return "assets/images/cable.svg"
+	case "airtime":
+		return "assets/images/airtime.svg"
+	case "data":
+		return "assets/images/data.svg"
+	default:
+		return "assets/images/data.svg"
+	}
+}
+
+func saveTransaction(image, serviceId, date, time, amount, status, username, reqID, serviceType string, w http.ResponseWriter) {
+	trans := &db.Transaction{
+		IconUrl:      image,
+		Title:        serviceId,
+		Date:         date,
+		Time:         time,
+		Amount:       amount,
+		Status:       status,
+		User:         username,
+		TransctionId: reqID,
+		Service:      serviceType,
+	}
+	err := db.SetTransaction(trans)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to save transaction: " + err.Error()))
+	}
 }

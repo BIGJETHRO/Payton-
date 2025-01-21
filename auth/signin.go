@@ -9,25 +9,23 @@ import (
 	"strconv"
 )
 
+type LoginRequest struct {
+	Email    string `json:"email" validate:"required"`
+	Password string `json:"password" validate:"required"`
+}
+
 func LoginUser(w http.ResponseWriter, r *http.Request) {
-	var data structs.UserData
+	w.Header().Set("Content-Type", "application/json")
+
+	var data LoginRequest
 	// Decode the JSON request body into the struct
 	err := json.NewDecoder(r.Body).Decode(&data)
 	if err != nil {
-		StructureResponse("Unable to decode JSON request body", "400", "true", "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error decoding user data"))
 		return
 	}
-
-	//CHECKING IF THE EMAIL AND PASSWORD FIELDS ARE EMPTY
-	if data.Email == "" {
-		StructureResponse("Empty email field", "400", "true", "", w)
-		return
-	}
-	if data.Password == "" {
-		StructureResponse("Empty password field", "400", "true", "", w)
-		return
-	}
-
+	defer r.Body.Close()
 	//ESCAPE STRINGS FROM PASSWORD AND EMAIL
 	data.Email = helper.FormatAndEscape(data.Email)
 	data.Password = helper.FormatAndEscape(data.Password)
@@ -35,7 +33,8 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 	user, err := db.GetUserbyEmail(data.Email)
 
 	if err != nil {
-		StructureResponse("User does not exist", "400", "true", "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("User does not exist"))
 		return
 	}
 
@@ -45,13 +44,13 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 		strUserId := strconv.Itoa(user.ID)
 		token, err := CreateToken(strUserId)
 		if err != nil {
-			StructureResponse("An error occurred while creating token", "400", err.Error(), "", w)
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error creating token"))
 			return
 		}
 
 		responsePayload := map[string]interface{}{
-			"message": "User login successful",
-			"status":  true,
+
 			"user": map[string]interface{}{
 				"id":             user.ID,
 				"fullname":       user.Fullname,
@@ -65,13 +64,12 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 			"token": token,
 		}
 
-		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(responsePayload)
-
+		json.NewEncoder(w).Encode(structs.StructureResponse(responsePayload, "Successfully signed in"))
 		return
 	} else {
-		StructureResponse("Invalid password", "400", "true", "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid password"))
 		return
 	}
 

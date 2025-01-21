@@ -4,56 +4,36 @@ import (
 	"app/db"
 	"app/mail"
 	structs "app/struct"
-	"encoding/hex"
 	"encoding/json"
-	"io"
-	"math/rand"
 	"net/http"
 )
-
-// User model
-// type User struct {
-// 	ID          uint
-// 	Email       string
-// 	Password    string
-// 	Token       string
-// 	TokenExpiry time.Time
-// }
 
 type PageData struct {
 	Token string
 	Error string
 }
 
-type ResetPinBody struct {
-	Password        string `json:"password"`
-	ConfirmPassword string `json:"confirm_password"`
-	Token           string `json:"token"`
-	Email           string `json:"email`
+type ResetMail struct {
+	Email string `json:"email" validate:"required,email"`
 }
 
-func generateResetToken() (string, error) {
-	// Generate a random 32-byte token
-	token := make([]byte, 32)
-	if _, err := rand.Read(token); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(token), nil
+type ResetPasswordBody struct {
+	Password        string `json:"password" validate:"required,min=8,max=72,containsany=!@#$%^&*,containsany=ABCDEFGHIJKLMNOPQRSTUVWXYZ,containsany=0123456789"`
+	ConfirmPassword string `json:"confirm_password" validate:"required,eqfield=Password"`
+	Token           string `json:"token" validate:"required"`
+	Email           string `json:"email" validate:"required,email,max=255"`
 }
 
 // RequestPasswordReset handles the forgot password request
 func RequestPasswordReset(w http.ResponseWriter, r *http.Request) {
-	var user structs.UserData
+	w.Header().Set("Content-Type", "application/json")
+
+	var user ResetMail
 	// Decode the JSON request body into the struct
 	err := json.NewDecoder(r.Body).Decode(&user)
 	if err != nil {
-		StructureResponse("Unable to decode JSON request body", "400", "true", "", w)
-		return
-	}
-
-	//CHECKING IF THE EMAIL FIELDS ARE EMPTY
-	if user.Email == "" {
-		StructureResponse("Empty email field", "400", "true", "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error decoding body"))
 		return
 	}
 
@@ -64,36 +44,42 @@ func RequestPasswordReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !exists {
-		StructureResponse("Email does not exist", "400", "Email does not exist", "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Email does not exist"))
 		return
 	}
 
 	//Generate request token for password reset
-	token, err := generateOTP("")
+	token, err := generateOTP()
 	if err != nil {
-		StructureResponse("An error occured", "400", err.Error(), "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error generating otp token"))
 		return
 	}
 
 	// Store the token in the database
 	err = db.StoreResetToken(user.Email, token)
 	if err != nil {
-		StructureResponse("An error occured", "400", err.Error(), "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error storing token"))
 		return
 	}
 
 	mail.ResetMail(user.Email, token)
 
-	StructureResponse("Email Sent", "200", "false", "", w)
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(nil, "Email sent"))
 
 }
 
 func SetPassword(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
 
-	var pinBody ResetPinBody
+	var pinBody ResetPasswordBody
 
 	if err := json.NewDecoder(r.Body).Decode(&pinBody); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid request body"))
 		return
 	}
 	defer r.Body.Close()
@@ -105,24 +91,28 @@ func SetPassword(w http.ResponseWriter, r *http.Request) {
 
 	// Check if the passwords match
 	if confirmPassword != password {
-		http.Error(w, "Passwords do not match", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Passwords do not match"))
 		return
 	}
 
 	// Hash the password
 	hashedPassword, err := HashPassword(password)
 	if err != nil {
-		http.Error(w, "Error hashing password", http.StatusInternalServerError)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error hashing password"))
 		return
 	}
 
 	err = db.ResetPassword(email, token, hashedPassword)
 	if err != nil {
-		http.Error(w, "Error resetting password: "+err.Error(), http.StatusInternalServerError)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error resetting password"))
 		return
 	}
 
-	StructureResponse("Password Changed Successfully", "200", "false", "", w)
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(nil, "Password changed successfully"))
 
 }
 
@@ -131,6 +121,7 @@ func DeleteUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+	w.Header().Set("Content-Type", "application/json")
 
 	email := r.FormValue("email")
 
@@ -138,16 +129,24 @@ func DeleteUser(w http.ResponseWriter, r *http.Request) {
 
 	exists, err := db.EmailExists(email)
 	if err != nil {
-		StructureResponse("An error occured", "400", err.Error(), "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error finding user"))
 		return
 	}
 	if exists {
 
-		rep, _ := db.DeleteUser(email)
-		io.WriteString(w, rep)
+		rep, err := db.DeleteUser(email)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error deleting user"))
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(structs.StructureResponse(rep, "User deleted successfully"))
 
 	} else {
-		StructureResponse("This email does not exist", "400", "true", "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("User with this email does not exist"))
 		return
 	}
 

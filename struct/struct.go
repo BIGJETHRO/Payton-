@@ -1,5 +1,12 @@
 package structs
 
+type ApiResponse struct {
+	Status  string      `json:"status"`
+	Data    interface{} `json:"data"`
+	Success bool        `json:"success"`
+	Message string      `json:"message"`
+}
+
 type BillerCategory struct {
 	Id          int      `json:"Id"`
 	Name        string   `json:"Name"`
@@ -11,6 +18,15 @@ type BillerCategoriesResponse struct {
 	BillerCategories     []BillerCategory `json:"BillerCategories"`
 	ResponseCode         string           `json:"ResponseCode"`
 	ResponseCodeGrouping string           `json:"ResponseCodeGrouping"`
+}
+
+type UserBankDetails struct {
+	BankName      string `json:"BankName"`
+	AccountNumber string `json:"AccountNumber"`
+	AccountName   string `json:"AccountName"`
+	BankCode      string `json:"BankCode"`
+	RecipientId   string `json:"RecipientId"`
+	UserId        int    `json:"UserId"`
 }
 
 type Biller struct {
@@ -140,7 +156,7 @@ type UserData struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 	Phone    string `json:"phone"`
-	UserTag string `json:"user_tag"`
+	UserTag  string `json:"user_tag"`
 }
 
 type UserResponse struct {
@@ -148,4 +164,21 @@ type UserResponse struct {
 	Message  string      `json:"message"`
 	Error    string      `json:"error"`
 	UserData interface{} `json:"userData"`
+}
+
+func StructureResponse(data interface{}, message string) ApiResponse {
+	return ApiResponse{
+		Status:  "success",
+		Data:    data,
+		Success: true,
+		Message: message,
+	}
+}
+
+func StructureErrorResponse(message string) ApiResponse {
+	return ApiResponse{
+		Status:  "error",
+		Success: false,
+		Message: message,
+	}
 }

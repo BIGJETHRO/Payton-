@@ -34,48 +34,49 @@ func StructureResponse(message, status, error1 string, data interface{}, writer 
 }
 
 func Users(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
 
 	users, err := db.GetUser()
 	if err != nil {
-		io.WriteString(w, string(err.Error()))
-		return
-	}
-	bs, err := json.Marshal(users)
-	if err != nil {
-		io.WriteString(w, string(err.Error()))
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Unable to parse username"))
 		return
 	}
 
-	io.WriteString(w, string(bs))
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(users, "Successfully fetched user bank details"))
 
 }
 
 func GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 	// Retrieve the username from context
+	w.Header().Set("Content-Type", "application/json")
+
 	username, ok := r.Context().Value("username").(string)
 	if !ok || username == "" {
-		http.Error(w, "Unauthorized: missing username in context", http.StatusUnauthorized)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Missing username in context"))
 		return
 	}
 
 	userId, err := strconv.Atoi(username)
 	if err != nil {
-		http.Error(w, "Invalid user ID format", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid user id"))
 		return
 	}
 
 	// Fetch user from the database by username (or email, depending on your logic)
 	us, err := db.GetUserbyId(userId)
 	if err != nil {
-		// Handle database error
-		StructureResponse("An error occurred while fetching the user", "400", err.Error(), "", w)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error fetching user"))
 		return
 	}
 
 	// Prepare the response payload
 	responsePayload := map[string]interface{}{
-		"message": "User retrieved successful",
-		"status":  true,
+
 		"user": map[string]interface{}{
 			"fullname":       us.Fullname,
 			"phone":          us.Phone,
@@ -88,12 +89,9 @@ func GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Set response headers and send the response
-	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	if err := json.NewEncoder(w).Encode(responsePayload); err != nil {
-		// Handle encoding error
-		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
-	}
+	json.NewEncoder(w).Encode(structs.StructureResponse(responsePayload, "Successfully fetched user bank details"))
+
 }
 
 func UpdateWallet(w http.ResponseWriter, r *http.Request) {

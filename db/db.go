@@ -6,9 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 	"log"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -97,8 +97,7 @@ func Conn() (*sql.DB, error) {
 	return db, nil
 }
 
-
-func GetTransactions(id string) ([]byte, error) {
+func GetTransactions(id string) ([]TransactionPayload, error) {
 	db, err1 := Conn()
 	if err1 != nil {
 		return nil, err1
@@ -138,8 +137,7 @@ func GetTransactions(id string) ([]byte, error) {
 	}
 
 	// Marshal the results into JSON
-	bs, _ := json.Marshal(transactions)
-	return bs, nil
+	return transactions, nil
 }
 
 func TransApprove(id string) ([]byte, error) {
@@ -206,6 +204,92 @@ func GetWalletTransactions(id string) ([]byte, error) {
 
 	bs, _ := json.Marshal(transactions)
 	return bs, nil
+}
+
+func ConfirmBankDetialsExist(accountNumber, bankCode string) (*bool, error) {
+	db, err := Conn()
+
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+
+	query := "SELECT EXISTS(SELECT 1 FROM bank_details WHERE account_number = $1 AND bank_code = $2)"
+	var exists bool
+	err = db.QueryRow(query, accountNumber, bankCode).Scan(&exists)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &exists, nil
+
+}
+
+func CreateUserBankDetails(bankDetails *structs.UserBankDetails) error {
+	db, err1 := Conn()
+	if err1 != nil {
+		return err1
+	}
+	defer db.Close()
+
+	query := `INSERT INTO bank_details (bank_name, account_name, account_number, bank_code, recipient_id, user_id)
+              VALUES ($1, $2, $3, $4, $5, $6)`
+	_, err := db.Exec(query, bankDetails.BankName, bankDetails.AccountName, bankDetails.AccountNumber, bankDetails.BankCode, bankDetails.RecipientId, bankDetails.UserId)
+
+	return err
+}
+
+func GetUserBankDetails(id int) (*[]structs.UserBankDetails, error) {
+
+	db, err := Conn()
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer db.Close()
+
+	var bankDetailsList []structs.UserBankDetails
+
+	query := "SELECT bank_name, account_name, account_number, bank_code, recipient_id, user_id FROM bank_details where user_id = $1"
+
+	rows, err := db.Query(query, id)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		var userBankDetails structs.UserBankDetails
+		err := rows.Scan(
+			&userBankDetails.BankName,
+			&userBankDetails.AccountName,
+			&userBankDetails.AccountNumber,
+			&userBankDetails.BankCode,
+			&userBankDetails.RecipientId,
+			&userBankDetails.UserId,
+		)
+
+		if err != nil {
+			return nil, err
+		}
+
+		bankDetailsList = append(bankDetailsList, userBankDetails)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	if len(bankDetailsList) == 0 {
+		return nil, fmt.Errorf("no bank details found for user id %s", string(id))
+	}
+
+	return &bankDetailsList, nil
+
 }
 
 func SetTransaction(transaction *Transaction) error {
@@ -552,7 +636,7 @@ func GetOTP(email string) (string, error) {
 	// Update the verified_email field for the user
 	_, err = db.Exec("UPDATE users SET verified_email = TRUE WHERE email = $1", email)
 	if err != nil {
-		return "", fmt.Errorf("Failed to update verified_email: %v", err)
+		return "", fmt.Errorf("failed to update verified_email: %v", err)
 	}
 
 	return otp, nil

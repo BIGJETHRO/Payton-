@@ -4,9 +4,10 @@ import (
 	"app/auth"
 	"app/db"
 	"app/helper"
+	structs "app/struct"
 	"encoding/json"
 	"fmt"
-	"io"
+
 	"net/http"
 	"strconv"
 
@@ -20,67 +21,71 @@ type TransferBody struct {
 }
 
 func TransferToUser(w http.ResponseWriter, r *http.Request) {
-	// Get the username from the context (assuming it's set in the middleware)
+	w.Header().Set("Content-Type", "application/json")
+
+	// Get the username from the context
 	username, ok := r.Context().Value("username").(string)
 	if !ok || username == "" {
-		http.Error(w, "Unauthorized: missing username in context", http.StatusUnauthorized)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Unauthorized: missing username in context"))
 		return
 	}
 
 	userId, err := strconv.Atoi(username)
 	if err != nil {
-		http.Error(w, "Invalid user ID format", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid user ID format"))
 		return
 	}
 
 	// Decode the request body into TransferBody struct
 	var transferBody TransferBody
 	if err := json.NewDecoder(r.Body).Decode(&transferBody); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid request body"))
 		return
 	}
 	defer r.Body.Close()
 
-	// Extract data from the request body
 	amount := transferBody.Amount
 	transactionPin := transferBody.TransactionPin
 	receiver := transferBody.To
 
 	recieverId, err := strconv.Atoi(receiver)
 	if err != nil {
-		http.Error(w, "Invalid receiver ID format", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid receiver ID format"))
 		return
 	}
 
 	// Retrieve the sender user from the database
 	user, err := db.GetUserbyId(userId)
 	if err != nil {
-		http.Error(w, "User not found", http.StatusNotFound)
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("User not found"))
 		return
 	}
 
 	// Validate the transaction pin for the sender
 	match := auth.CheckPasswordHash(transactionPin, user.TransactionPin)
-	print(match)
 	if !match {
-		http.Error(w, "Invalid transaction pin", http.StatusUnauthorized)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid transaction pin"))
 		return
 	}
 
 	// Perform the fund transfer
 	err = db.TransferFunds(amount, userId, recieverId)
-
-	date := helper.GetDate()
-	time := helper.GetTime()
-	// Generate the full request ID
-	reqID, _ := helper.GenerateRequestID(12)
-
 	if err != nil {
-		// If there is an error during the transfer, return an appropriate message
-		http.Error(w, fmt.Sprintf("Transfer failed: %v", err), http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse(fmt.Sprintf("Transfer failed: %v", err)))
 		return
 	}
 
+	// Prepare transaction details
+	date := helper.GetDate()
+	time := helper.GetTime()
+	reqID, _ := helper.GenerateRequestID(12)
 	image := "assets/images/transfer.svg"
 
 	trans := &db.Transaction{
@@ -97,21 +102,19 @@ func TransferToUser(w http.ResponseWriter, r *http.Request) {
 	}
 	err = db.SetTransaction(trans)
 	if err != nil {
-		io.WriteString(w, err.Error())
-		http.Error(w, "Failed to save transaction", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to save transaction"))
 		return
 	}
 
 	amountInt, err := strconv.Atoi(amount)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": "Invalid amount format",
-		})
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid amount format"))
 		return
 	}
 
-	// Return a success response
+	// Return success response
 	response := map[string]interface{}{
 		"amount":           amountInt,
 		"status":           "success",
@@ -121,24 +124,27 @@ func TransferToUser(w http.ResponseWriter, r *http.Request) {
 		"transaction_id":   reqID,
 		"transaction_date": date + " " + time,
 	}
-	w.Header().Set("Content-Type", "application/json")
+
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(response)
+	json.NewEncoder(w).Encode(structs.StructureResponse(response, "Transfer completed successfully"))
 }
 
 func FetchUserByTag(w http.ResponseWriter, r *http.Request) {
-	// Get the email and fullname from the request (assumed to be in the request body)
+	w.Header().Set("Content-Type", "application/json")
+
+	// Extract the user tag from the request parameters
 	params := mux.Vars(r)
 	userTag := params["tag"]
-	// Fetch the user from the database using the generated tag
+
+	// Fetch the user from the database using the tag
 	user, err := db.GetUserDetailsByTag(userTag)
 	if err != nil {
-		http.Error(w, "User not found", http.StatusNotFound)
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("User not found"))
 		return
 	}
 
-	// Respond with the user details
-	w.Header().Set("Content-Type", "application/json")
+	// Format and send the response with the user details
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(user)
+	json.NewEncoder(w).Encode(structs.StructureResponse(user, "User fetched successfully"))
 }

@@ -64,6 +64,21 @@ func DisableOTP(w http.ResponseWriter, r *http.Request) {
 
 }
 
+func InitiateTransfer(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	response, err := paystack.TransactionInitialize()
+
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error disabling otp: " + err.Error()))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(response, "Successfully initiated transfer"))
+
+}
+
 func DisableOTPConfirmation(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 

@@ -53,6 +53,24 @@ func CreateTransferRecipient(request RecipientDetails) (*paystack.TransferRecipi
 
 }
 
+func TransactionInitialize() (*paystack.Response, error) {
+
+	recipient := paystack.TransactionRequest{
+		Email:    "jaycass50@gmail.com",
+		Currency: "NGN",
+		Amount:   500.0,
+	}
+
+	response, err := client.Transaction.Initialize(&recipient)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &response, nil
+
+}
+
 func BankList() (*paystack.BankList, error) {
 
 	bankLists, error := client.Bank.List()

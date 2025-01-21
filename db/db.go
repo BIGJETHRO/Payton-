@@ -342,6 +342,119 @@ func SetTransaction(transaction *Transaction) error {
 	return err
 }
 
+// GetTransactionByToken retrieves a transaction by its token
+func GetTransactionByToken(token string) (*Transaction, error) {
+	db, err := Conn()
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+
+	var transaction Transaction
+	query := `SELECT iconurl, title, date, time, amount, status, service, token, "user", receiver 
+              FROM transactions 
+              WHERE token = $1`
+
+	err = db.QueryRow(query, token).Scan(
+		&transaction.IconUrl,
+		&transaction.Title,
+		&transaction.Date,
+		&transaction.Time,
+		&transaction.Amount,
+		&transaction.Status,
+		&transaction.Service,
+		&transaction.TransctionId,
+		&transaction.User,
+		&transaction.Recipient,
+	)
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("transaction not found")
+		}
+		return nil, err
+	}
+
+	return &transaction, nil
+}
+
+// UpdateTransactionStatus updates the status of a transaction by its token
+func UpdateTransactionStatusToSuccess(token string) error {
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	query := `UPDATE transactions 
+              SET status = 'success' 
+              WHERE token = $1`
+
+	result, err := db.Exec(query, token)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return fmt.Errorf("no transaction found with token: %s", token)
+	}
+
+	return nil
+}
+
+func UpdateTransactionStatus(token string, status string) error {
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	query := `UPDATE transactions 
+              SET status = $1 
+              WHERE token = $2`
+
+	result, err := db.Exec(query, status, token)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return fmt.Errorf("no transaction found with token: %s", token)
+	}
+
+	return nil
+}
+
+// Convenience function that combines both operations
+func GetAndUpdateTransactionToSuccess(token string) (*Transaction, error) {
+	// First get the transaction
+	transaction, err := GetTransactionByToken(token)
+	if err != nil {
+		return nil, fmt.Errorf("error getting transaction: %w", err)
+	}
+
+	// Then update its status
+	err = UpdateTransactionStatusToSuccess(token)
+	if err != nil {
+		return nil, fmt.Errorf("error updating transaction status: %w", err)
+	}
+
+	// Update the status in our transaction object
+	transaction.Status = "success"
+
+	return transaction, nil
+}
+
 func SetWallets(transaction *Transaction) error {
 	db, err1 := Conn()
 	if err1 != nil {
@@ -549,6 +662,51 @@ func UpdateWallet(id int, amount string) error {
 	_, err = db.Exec(query1, new_balance, id)
 
 	return err
+}
+
+func IncreaseWallet(id int, amount string) error {
+	db, err1 := Conn()
+	if err1 != nil {
+		return err1
+	}
+	defer db.Close()
+
+	// Convert amount string to float64
+	amt, err := strconv.ParseFloat(amount, 64)
+	if err != nil {
+		return err
+	}
+
+	// Start a transaction to ensure data consistency
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() // Rollback if there's an error
+
+	// Get current wallet balance
+	var wallet float64
+	query := "SELECT wallet FROM users WHERE id = $1 FOR UPDATE" // FOR UPDATE to lock the row
+	err = tx.QueryRow(query, id).Scan(&wallet)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return errors.New("no user found with the provided id")
+		}
+		return err
+	}
+
+	// Calculate new balance
+	new_balance := wallet + amt
+
+	// Update wallet balance
+	query1 := `UPDATE users SET wallet = $1 WHERE id = $2`
+	_, err = tx.Exec(query1, new_balance, id)
+	if err != nil {
+		return err
+	}
+
+	// Commit the transaction
+	return tx.Commit()
 }
 
 func WalletTrans(amount string, id int) (string, error) {

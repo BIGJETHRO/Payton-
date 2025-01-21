@@ -21,6 +21,7 @@ func Routes() {
 
 	// Public routes that do not require authentication
 	public := r.PathPrefix("/").Subrouter()
+
 	public.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, "Successfully running")
 	}).Methods("GET")
@@ -41,8 +42,6 @@ func Routes() {
 	protected.HandleFunc("/user/all", controller.Users).Methods("GET")
 	protected.HandleFunc("/auth/user/delete-user", auth.DeleteUser).Methods("POST")
 	protected.HandleFunc("/admin/balance", controller.Balance).Methods("GET")
-	public.HandleFunc("/admin/disable-otp", controller.DisableOTP).Methods("GET")
-	public.HandleFunc("/admin/disable-otp/confirm", middleware.ValidationMiddleware(controller.DisableOTPConfirmation, controller.OtpDisableRequest{})).Methods("GET")
 
 	//Services Routes
 	protected.HandleFunc("/services/{service-type}/variations/{service-id}", controller.GetServiceVariations).Methods("GET")
@@ -61,6 +60,9 @@ func Routes() {
 
 	// Apply the middleware to all protected routes
 	protected.Use(middleware.AuthMiddleware)
+
+	webhook := r.PathPrefix("/webhook").Subrouter()
+	webhook.HandleFunc("/paystack", controller.HandlePaystackWebhook)
 
 	// Start the server
 	fmt.Println("Running on port " + port)

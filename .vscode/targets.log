@@ -7,7 +7,7 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 
 # This program built for i386-apple-darwin11.3.0
 
-# Make data base, printed on Mon Jan 20 15:46:05 2025
+# Make data base, printed on Sun Jan 26 22:34:07 2025
 
 # Variables
 
@@ -42,7 +42,7 @@ VSCODE_CWD = /
 # environment
 GOPROXY = https://proxy.golang.org,direct
 # environment
-PATH = /Users/APPLE/.nvm/versions/node/v20.17.0/bin:/opt/local/bin:/opt/local/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/Library/Apple/usr/bin:/usr/local/go/bin:/Users/APPLE/flutter/bin:/Users/APPLE/flutter/bin/cache/dart-sdk/bin:/Users/APPLE/Library/Android/sdk/platform-tools:/Users/APPLE/Library/Android/sdk/cmdline-tools/latest/bin
+PATH = /usr/local/opt/openjdk/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/go/bin
 # environment
 GOPATH = /Users/APPLE/go
 # environment
@@ -54,7 +54,7 @@ ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.RxLkSMETwq/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.MWJJeeKEGG/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
@@ -70,7 +70,7 @@ HOME = /Users/APPLE
 # default
 MAKEFILEPATH := /Applications/Xcode.app/Contents/Developer/Makefiles
 # environment
-VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Code/CachedData/fabdb6a30b49f79a7aba0f2ad9df9b399473380f
+VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Code/CachedData/cd4ee3b1c348a13bafd8f9ad8060705f6d4b9cba
 # environment
 LOGNAME = APPLE
 # environment
@@ -122,7 +122,7 @@ MFLAGS = -Rrqp
 # environment
 NVM_DIR = /Users/APPLE/.nvm
 # environment
-XPC_SERVICE_NAME = application.com.microsoft.VSCode.20612631.20612637
+XPC_SERVICE_NAME = application.com.microsoft.VSCode.24300952.24300958
 # automatic
 +D = $(patsubst %/,%,$(dir $+))
 # environment
@@ -150,7 +150,7 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 23158
+VSCODE_PID = 84973
 # variable set hash-table stats:
 # Load=70/1024=7%, Rehash=0, Collisions=1/91=1%
 
@@ -160,9 +160,9 @@ VSCODE_PID = 23158
 
 # Directories
 
-# . (device 16777220, inode 12825612): 23 files, no impossibilities.
+# . (device 16777220, inode 12825612): 25 files, no impossibilities.
 
-# 23 files, no impossibilities in 1 directories.
+# 25 files, no impossibilities in 1 directories.
 
 # Implicit Rules
 
@@ -177,6 +177,7 @@ all:
 #  File does not exist.
 #  File has not been updated.
 # variable set hash-table stats:
+ 
 # Load=0/32=0%, Rehash=0, Collisions=0/0=0%
 
 # Not a target:
@@ -234,7 +235,7 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Mon Jan 20 15:46:05 2025
+# Finished Make data base on Sun Jan 26 22:34:07 2025
 
  
 make: *** No rule to make target `all'.  Stop.

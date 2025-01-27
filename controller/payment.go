@@ -151,7 +151,7 @@ func FetchUserBankDetails(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error fetching user bank details"))
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error fetching user bank details " + err.Error()))
 		return
 	}
 
@@ -203,7 +203,7 @@ func CreateRecipient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response, err := db.ConfirmBankDetialsExist(recipientBody.AccountNumber, recipientBody.BankCode)
+	response, err := db.ConfirmBankDetialsExist(recipientBody.AccountNumber, recipientBody.BankCode, userId)
 
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -226,7 +226,7 @@ func CreateRecipient(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error formatting transfer recipient"))
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error formatting transfer recipient " + err.Error()))
 		return
 	}
 	var userBankDetails structs.UserBankDetails

@@ -35,6 +35,7 @@ type User2 struct {
 	TransactionPin string  `json:"transaction_pin"`
 	PinSet         bool    `json:"-"`
 	UserTag        string  `json:"user_tag"`
+	BankSet        bool    `json:"-"`
 }
 
 type Transaction struct {
@@ -206,7 +207,7 @@ func GetWalletTransactions(id string) ([]byte, error) {
 	return bs, nil
 }
 
-func ConfirmBankDetialsExist(accountNumber, bankCode string) (*bool, error) {
+func ConfirmBankDetialsExist(accountNumber, bankCode string, userId int) (*bool, error) {
 	db, err := Conn()
 
 	if err != nil {
@@ -214,9 +215,9 @@ func ConfirmBankDetialsExist(accountNumber, bankCode string) (*bool, error) {
 	}
 	defer db.Close()
 
-	query := "SELECT EXISTS(SELECT 1 FROM bank_details WHERE account_number = $1 AND bank_code = $2)"
+	query := "SELECT EXISTS(SELECT 1 FROM bank_details WHERE account_number = $1 AND bank_code = $2 AND user_id = $3)"
 	var exists bool
-	err = db.QueryRow(query, accountNumber, bankCode).Scan(&exists)
+	err = db.QueryRow(query, accountNumber, bankCode, userId).Scan(&exists)
 
 	if err != nil {
 		return nil, err

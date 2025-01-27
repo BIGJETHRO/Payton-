@@ -60,6 +60,7 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 				"verified_email": user.Verified,
 				"user_tag":       user.UserTag,
 				"pin_set":        user.PinSet,
+				"bank_set":       user.BankSet,
 			},
 			"token": token,
 		}

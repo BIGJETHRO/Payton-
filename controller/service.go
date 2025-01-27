@@ -7,6 +7,7 @@ import (
 	"app/models"
 	structs "app/struct"
 	"encoding/json"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -88,23 +89,36 @@ func GetServiceVariations(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Unable to fetching variants from service"))
 		return
 	}
+	// Unmarshal the JSON response into a generic map
+	var dynamicResponse map[string]interface{}
+	err = json.Unmarshal(resp, &dynamicResponse)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to parse JSON response"))
+		return
+	}
 
+	// Extract content dynamically if present, or fallback to the raw response
+	content, ok := dynamicResponse["content"]
+	if !ok {
+		content = dynamicResponse // Use the entire response if "content" field is not available
+	}
+
+	// Respond with the dynamically parsed content
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(structs.StructureResponse(resp, "Successfully fetched variants from service"))
-
+	json.NewEncoder(w).Encode(structs.StructureResponse(content, "Successfully fetched variants from service"))
 }
 
 func VerifyService(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
+	// Extract parameters from the URL
 	params := mux.Vars(r)
-
 	serviceId := params["service-id"]
 	serviceType := params["service-type"]
 
-	// Extract billersCode and meterType from the request body
+	// Decode the request body
 	var reqBody ServiceRequestBody
-
 	if err := json.NewDecoder(r.Body).Decode(&reqBody); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid request body"))
@@ -124,14 +138,28 @@ func VerifyService(w http.ResponseWriter, r *http.Request) {
 	resp, err := models.VerifyService(serviceId, billersCode, serviceType, meterType)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error verifying service" + err.Error()))
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error verifying service: " + err.Error()))
 		return
 	}
 
-	// Write the response
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(structs.StructureResponse(resp, "Service verified successfully"))
+	// Dynamically parse the response JSON
+	var dynamicResponse map[string]interface{}
+	err = json.Unmarshal(resp, &dynamicResponse)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to parse JSON response"))
+		return
+	}
 
+	// Extract content dynamically if present, or fallback to the raw response
+	content, ok := dynamicResponse["content"]
+	if !ok {
+		content = dynamicResponse // Use the entire response if "content" field is not available
+	}
+
+	// Write the successful response
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(content, "Service verified successfully"))
 }
 
 func PurchaseService(w http.ResponseWriter, r *http.Request) {
@@ -214,6 +242,8 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to purchase service: " + err.Error()))
 		return
 	}
+
+	log.Printf("Raw API Response: %s", string(resp))
 
 	var response models.ApiResponse
 	err = json.Unmarshal(resp, &response)

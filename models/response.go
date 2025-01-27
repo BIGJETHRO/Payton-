@@ -8,51 +8,48 @@ import (
 
 // Transaction represents the formatted response structure
 type Transaction struct {
-	Amount              int     `json:"amount"`
-	Token              *string  `json:"token,omitempty"`
-	Status             string   `json:"status"`
-	Phone              string   `json:"phone"`
-	Email              string   `json:"email"`
-	Name              *string   `json:"name,omitempty"`
-	ProductName        string   `json:"product_name"`
-	TransactionID      string   `json:"transaction_id"`
-	TransactionDate    string   `json:"transaction_date"`
+	Amount          int     `json:"amount"`
+	Token           *string `json:"token,omitempty"`
+	Status          string  `json:"status"`
+	Phone           string  `json:"phone"`
+	Email           string  `json:"email"`
+	Name            *string `json:"name,omitempty"`
+	ProductName     string  `json:"product_name"`
+	TransactionID   string  `json:"transaction_id"`
+	TransactionDate string  `json:"transaction_date"`
 	// Additional electricity-specific fields
-	MainToken          *string  `json:"main_token,omitempty"`
-	MainTokenUnits    *string  `json:"main_token_units,omitempty"`
-	MainTokenTax      *float64  `json:"main_token_tax,omitempty"`
-	MainTokenAmount   *float64  `json:"main_token_amount,omitempty"`
+	MainToken       *string  `json:"main_token,omitempty"`
+	MainTokenUnits  *string  `json:"main_token_units,omitempty"`
+	MainTokenTax    *float64 `json:"main_token_tax,omitempty"`
+	MainTokenAmount *float64 `json:"main_token_amount,omitempty"`
 }
 
 // ApiResponse represents the raw API response structure
 type ApiResponse struct {
-	Code            string `json:"code"`
-	Content         struct {
+	Code    string `json:"code"`
+	Content struct {
 		Transactions struct {
-			Amount          int      `json:"amount"`
-			Token          *string   `json:"purchased_code,omitempty"`
-			Status         string    `json:"status"`
-			Phone          string    `json:"phone"`
-			Email          string    `json:"email"`
-			Name          *string    `json:"name,omitempty"`
-			ProductName    string    `json:"product_name"`
-			TransactionID  string    `json:"transactionId"`
+			Amount        int     `json:"amount"`
+			Token         *string `json:"purchased_code,omitempty"`
+			Status        string  `json:"status"`
+			Phone         string  `json:"phone"`
+			Email         string  `json:"email"`
+			Name          *string `json:"name,omitempty"`
+			ProductName   string  `json:"product_name"`
+			TransactionID string  `json:"transactionId"`
 		} `json:"transactions"`
 	} `json:"content"`
-	TransactionDate    struct {
-		Date string `json:"date"`
-	} `json:"transaction_date"`
-	// Additional electricity-specific fields
-	MainToken              *string  `json:"token,omitempty"`
-	MainTokenUnits        *string  `json:"units,omitempty"`
-	MainTokenTax          *float64  `json:"taxAmount,omitempty"`
-	MainTokenAmount       *float64  `json:"tokenAmount,omitempty"`
-	PurchasedCode            *string  `json:"purchased_code,omitempty"`
+	TransactionDate string   `json:"transaction_date"` // Changed to string
+	PurchasedCode   *string  `json:"purchased_code,omitempty"`
+	MainToken       *string  `json:"token,omitempty"`
+	MainTokenUnits  *string  `json:"units,omitempty"`
+	MainTokenTax    *float64 `json:"taxAmount,omitempty"`
+	MainTokenAmount *float64 `json:"tokenAmount,omitempty"`
 }
 
 func FormatResponse(apiResp []byte, serviceType string) (*Transaction, error) {
 	log.Println("Raw API Response:", string(apiResp))
-	
+
 	var response ApiResponse
 	if err := json.Unmarshal(apiResp, &response); err != nil {
 		return nil, err
@@ -60,8 +57,9 @@ func FormatResponse(apiResp []byte, serviceType string) (*Transaction, error) {
 
 	// Handle missing or invalid date
 	var formattedDate string
-	if response.TransactionDate.Date != "" {
-		parsedDate, err := time.Parse("2006-01-02 15:04:05.000000", response.TransactionDate.Date)
+	if response.TransactionDate != "" {
+		parsedDate, err := time.Parse(time.RFC3339, response.TransactionDate)
+
 		if err != nil {
 			return nil, err
 		}

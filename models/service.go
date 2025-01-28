@@ -84,7 +84,13 @@ func Auther() string {
 // addHeaders adds the appropriate headers based on environment and request method
 func addHeaders(req *http.Request, isPost bool) {
 	if Environment == "development" {
-		req.Header.Add("Authorization", "Basic "+Auther())
+		if isPost {
+			req.Header.Add("api-key", TestApiKey)
+			req.Header.Add("secret-key", TestSecretKey)
+		} else {
+			req.Header.Add("Authorization", "Basic "+Auther())
+		}
+
 	} else {
 		req.Header.Add("api-key", API)
 		if isPost {

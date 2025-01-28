@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"strconv"
 )
@@ -142,41 +141,12 @@ type Session struct {
 	ID       string `json:"id"`
 }
 
-// ValidPaystackIPs contains the allowed Paystack IP addresses
-var ValidPaystackIPs = []string{
-	"52.31.139.75",
-	"52.49.173.169",
-	"52.214.14.220",
-}
-
 func HandlePaystackWebhook(w http.ResponseWriter, r *http.Request) {
 	log.Printf("INFO: Received Paystack webhook request from %s", r.RemoteAddr)
 
 	if r.Method != http.MethodPost {
 		log.Printf("ERROR: Invalid request method %s from %s", r.Method, r.RemoteAddr)
 		http.Error(w, "Invalid request method", http.StatusBadRequest)
-		return
-	}
-
-	ip, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		log.Printf("ERROR: Failed to parse IP address from %s: %v", r.RemoteAddr, err)
-		http.Error(w, "Invalid IP address", http.StatusBadRequest)
-		return
-	}
-
-	//IP Validation
-	isValidIP := false
-	for _, validIP := range ValidPaystackIPs {
-		if ip == validIP {
-			isValidIP = true
-			break
-		}
-	}
-
-	if !isValidIP {
-		log.Printf("WARNING: Unauthorized access attempt from IP: %s", ip)
-		http.Error(w, "Unauthorized IP address", http.StatusUnauthorized)
 		return
 	}
 

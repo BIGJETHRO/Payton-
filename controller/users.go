@@ -85,6 +85,8 @@ func GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 			"verified_email": us.Verified,
 			"user_tag":       us.UserTag,
 			"pin_set":        us.PinSet,
+			"bank_set":       us.BankSet,
+			"id":             us.ID,
 		},
 	}
 

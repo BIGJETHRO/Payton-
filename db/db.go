@@ -35,7 +35,7 @@ type User2 struct {
 	TransactionPin string  `json:"transaction_pin"`
 	PinSet         bool    `json:"-"`
 	UserTag        string  `json:"user_tag"`
-	BankSet        bool    `json:"-"`
+	BankSet        bool    `json:"bank_set"`
 }
 
 type Transaction struct {
@@ -234,11 +234,36 @@ func CreateUserBankDetails(bankDetails *structs.UserBankDetails) error {
 	}
 	defer db.Close()
 
+	// Start a transaction to ensure both queries execute together
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+
+	// Insert into bank_details table
 	query := `INSERT INTO bank_details (bank_name, account_name, account_number, bank_code, recipient_id, user_id)
               VALUES ($1, $2, $3, $4, $5, $6)`
-	_, err := db.Exec(query, bankDetails.BankName, bankDetails.AccountName, bankDetails.AccountNumber, bankDetails.BankCode, bankDetails.RecipientId, bankDetails.UserId)
+	_, err = tx.Exec(query, bankDetails.BankName, bankDetails.AccountName, bankDetails.AccountNumber, bankDetails.BankCode, bankDetails.RecipientId, bankDetails.UserId)
+	if err != nil {
+		tx.Rollback() // Rollback the transaction on failure
+		return err
+	}
 
-	return err
+	// Update the bank_set field in the users table
+	updateQuery := `UPDATE users SET bank_set = true WHERE id = $1`
+	_, err = tx.Exec(updateQuery, bankDetails.UserId)
+	if err != nil {
+		tx.Rollback() // Rollback the transaction on failure
+		return err
+	}
+
+	// Commit the transaction
+	err = tx.Commit()
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func GetUserBankDetails(id int) (*[]structs.UserBankDetails, error) {
@@ -827,7 +852,7 @@ func GetUserbyEmail(email string) (User2, error) {
 
 	var user User2
 	// Add `id` and `password` to the SELECT query
-	query := "SELECT id, fullname, phone, wallet, email, verified_email, password, user_tag, pin_set FROM users WHERE email = $1"
+	query := "SELECT id, fullname, phone, wallet, email, verified_email, password, user_tag, pin_set, bank_set FROM users WHERE email = $1"
 	err = db.QueryRow(query, email).Scan(
 		&user.ID,
 		&user.Fullname,
@@ -838,6 +863,7 @@ func GetUserbyEmail(email string) (User2, error) {
 		&user.Password, // Add password to be used for authentication
 		&user.UserTag,
 		&user.PinSet,
+		&user.BankSet,
 	)
 
 	if err != nil {

@@ -26,7 +26,6 @@ type OtpDisableRequest struct {
 
 type WithdrawMoneyRequest struct {
 	Amount         int    `json:"amount" validate:"required,gt=0,lte=10000000"` // max 10M
-	RecipientId    string `json:"recipient_id" validate:"required"`
 	TransactionPin string `json:"transaction_pin" validate:"required,len=4,numeric"`
 }
 type ValidateBankDetailsRequest struct {
@@ -294,15 +293,23 @@ func WithdrawMoney(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	paystack_response, err := paystack.InitiateTransfer(withdrawRequest.RecipientId, "Withdrawal", withdrawRequest.Amount)
-
-	if err != nil {
+	// Get the user's bank details
+	bankDetails, err := db.GetUserBankDetails(user.ID)
+	if err != nil || len(*bankDetails) == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to initiate transfer"))
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Unable to get user bank details"))
 		return
 	}
 
-	if paystack_response.Status != "pending" {
+	// Initiate transfer using Paystack
+	paystack_response, err := paystack.InitiateTransfer((*bankDetails)[0].RecipientId, "Withdrawal", withdrawRequest.Amount*100)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to initiate transfer " + err.Error()))
+		return
+	}
+
+	if paystack_response.Status != "pending" && paystack_response.Status != "success" {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Transfer failed"))
 		return

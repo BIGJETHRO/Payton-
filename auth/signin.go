@@ -26,20 +26,34 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer r.Body.Close()
-	//ESCAPE STRINGS FROM PASSWORD AND EMAIL
+	// ESCAPE STRINGS FROM PASSWORD AND EMAIL
 	data.Email = helper.FormatAndEscape(data.Email)
 	data.Password = helper.FormatAndEscape(data.Password)
 
 	user, err := db.GetUserbyEmail(data.Email)
-
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("User does not exist"))
 		return
 	}
 
-	match := CheckPasswordHash(data.Password, user.Password)
+	var bank interface{}
+	bankDetails, err := db.GetUserBankDetails(user.ID)
+	if err != nil {
+		// If there's an error, set bank to nil
+		bank = nil
+	} else {
+		// Dereference the pointer to access the actual slice
+		if len(*bankDetails) > 0 {
+			// If no error, return the first element of the bank details array
+			bank = (*bankDetails)[0]
+		} else {
+			// If the slice is empty, set bank to nil
+			bank = nil
+		}
+	}
 
+	match := CheckPasswordHash(data.Password, user.Password)
 	if match {
 		strUserId := strconv.Itoa(user.ID)
 		token, err := CreateToken(strUserId)
@@ -50,7 +64,6 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 		}
 
 		responsePayload := map[string]interface{}{
-
 			"user": map[string]interface{}{
 				"id":             user.ID,
 				"fullname":       user.Fullname,
@@ -61,6 +74,7 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 				"user_tag":       user.UserTag,
 				"pin_set":        user.PinSet,
 				"bank_set":       user.BankSet,
+				"bank":           bank,
 			},
 			"token": token,
 		}
@@ -73,5 +87,4 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid password"))
 		return
 	}
-
 }

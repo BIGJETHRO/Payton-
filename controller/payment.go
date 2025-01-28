@@ -302,7 +302,7 @@ func WithdrawMoney(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Initiate transfer using Paystack
-	paystack_response, err := paystack.InitiateTransfer((*bankDetails)[0].RecipientId, "Withdrawal", withdrawRequest.Amount*100)
+	paystack_response, err := paystack.InitiateTransfer((*bankDetails)[0].RecipientId, "Withdrawal", withdrawRequest.Amount)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to initiate transfer " + err.Error()))

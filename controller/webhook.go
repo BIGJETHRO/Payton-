@@ -3,9 +3,14 @@ package controller
 import (
 	"app/db"
 	"app/mail"
+	"app/models"
+	"crypto/hmac"
+	"crypto/sha512"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"strconv"
 )
@@ -153,27 +158,27 @@ func HandlePaystackWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// ip, _, err := net.SplitHostPort(r.RemoteAddr)
-	// if err != nil {
-	// 	log.Printf("ERROR: Failed to parse IP address from %s: %v", r.RemoteAddr, err)
-	// 	http.Error(w, "Invalid IP address", http.StatusBadRequest)
-	// 	return
-	// }
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		log.Printf("ERROR: Failed to parse IP address from %s: %v", r.RemoteAddr, err)
+		http.Error(w, "Invalid IP address", http.StatusBadRequest)
+		return
+	}
 
-	// IP Validation
-	// isValidIP := false
-	// for _, validIP := range ValidPaystackIPs {
-	// 	if ip == validIP {
-	// 		isValidIP = true
-	// 		break
-	// 	}
-	// }
+	//IP Validation
+	isValidIP := false
+	for _, validIP := range ValidPaystackIPs {
+		if ip == validIP {
+			isValidIP = true
+			break
+		}
+	}
 
-	// if !isValidIP {
-	// 	log.Printf("WARNING: Unauthorized access attempt from IP: %s", ip)
-	// 	http.Error(w, "Unauthorized IP address", http.StatusUnauthorized)
-	// 	return
-	// }
+	if !isValidIP {
+		log.Printf("WARNING: Unauthorized access attempt from IP: %s", ip)
+		http.Error(w, "Unauthorized IP address", http.StatusUnauthorized)
+		return
+	}
 
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -184,18 +189,18 @@ func HandlePaystackWebhook(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	// // Signature Verification
-	// signature := r.Header.Get("X-Paystack-Signature")
-	// secret := models.PaystackSecretKey
+	signature := r.Header.Get("X-Paystack-Signature")
+	secret := models.PaystackSecretKey
 
-	// hash := hmac.New(sha512.New, []byte(secret))
-	// hash.Write(body)
-	// computedHash := hex.EncodeToString(hash.Sum(nil))
+	hash := hmac.New(sha512.New, []byte(secret))
+	hash.Write(body)
+	computedHash := hex.EncodeToString(hash.Sum(nil))
 
-	// if computedHash != signature {
-	// 	log.Printf("WARNING: Invalid signature received. Expected: %s, Got: %s", computedHash, signature)
-	// 	http.Error(w, "Invalid signature", http.StatusUnauthorized)
-	// 	return
-	// }
+	if computedHash != signature {
+		log.Printf("WARNING: Invalid signature received. Expected: %s, Got: %s", computedHash, signature)
+		http.Error(w, "Invalid signature", http.StatusUnauthorized)
+		return
+	}
 
 	var webhookData PaystackWebhookData
 	if err := json.Unmarshal(body, &webhookData); err != nil {

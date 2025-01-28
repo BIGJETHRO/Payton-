@@ -225,7 +225,8 @@ func handleFundingSuccessful(data ChargeWebhook) {
 	log.Printf("INFO: Updating balance for customer: %s, amount: %d",
 		data.Customer.Email, data.Amount)
 
-	err := db.UpdateBalance(data.Customer.Email, strconv.FormatInt(data.Amount, 10))
+	amount := data.Amount / 100
+	err := db.UpdateBalance(data.Customer.Email, strconv.FormatInt(amount, 10))
 	if err != nil {
 		log.Printf("ERROR: Failed to update balance for customer %s: %v",
 			data.Customer.Email, err)

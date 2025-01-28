@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io/ioutil"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -154,8 +155,11 @@ func ServiceId(serviceId string) ([]byte, error) {
 }
 
 func VerifyService(serviceId, billersCode, serviceType string, meterType *string) ([]byte, error) {
+	log.Printf("INFO: Starting service verification - ServiceID: %s, BillersCode: %s", serviceId, billersCode)
+
 	u, err := url.Parse(VerifyServiceUrl)
 	if err != nil {
+		log.Printf("ERROR: Failed to parse verification URL: %v", err)
 		return nil, fmt.Errorf("error parsing URL: %v", err)
 	}
 
@@ -164,28 +168,47 @@ func VerifyService(serviceId, billersCode, serviceType string, meterType *string
 	params.Add("billersCode", billersCode)
 	if meterType != nil {
 		params.Add("type", *meterType)
+		log.Printf("INFO: Including meter type in verification: %s", *meterType)
 	}
 	u.RawQuery = params.Encode()
 
+	log.Printf("INFO: Making verification request to: %s", u.String())
+
 	req, err := http.NewRequest("POST", u.String(), nil)
 	if err != nil {
+		log.Printf("ERROR: Failed to create verification request: %v", err)
 		return nil, fmt.Errorf("error creating request: %v", err)
 	}
 
 	addHeaders(req, true)
+	log.Printf("INFO: Added headers to verification request")
 
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
+		log.Printf("ERROR: Failed to execute verification request: %v", err)
 		return nil, err
 	}
 	defer res.Body.Close()
 
-	return ioutil.ReadAll(res.Body)
+	log.Printf("INFO: Verification request completed with status: %d", res.StatusCode)
+
+	body, err := ioutil.ReadAll(res.Body)
+	if err != nil {
+		log.Printf("ERROR: Failed to read verification response body: %v", err)
+		return nil, fmt.Errorf("error reading response body: %v", err)
+	}
+
+	log.Printf("INFO: Successfully completed service verification for ServiceID: %s", serviceId)
+	return body, nil
 }
 
 func PurchaseService(serviceId, amount, requestId, phone string, billersCode, variationCode, subscriptionType, quantity *string) ([]byte, error) {
+	log.Printf("INFO: Starting service purchase - ServiceID: %s, RequestID: %s, Amount: %s",
+		serviceId, requestId, amount)
+
 	u, err := url.Parse(PurchaseServiceUrl)
 	if err != nil {
+		log.Printf("ERROR: Failed to parse purchase URL: %v", err)
 		return nil, fmt.Errorf("error parsing URL: %v", err)
 	}
 
@@ -195,34 +218,51 @@ func PurchaseService(serviceId, amount, requestId, phone string, billersCode, va
 	params.Add("amount", amount)
 	params.Add("phone", phone)
 
+	// Log optional parameters
 	if subscriptionType != nil {
 		params.Add("subscription_type", *subscriptionType)
+		log.Printf("INFO: Including subscription type: %s", *subscriptionType)
 	}
 	if billersCode != nil {
 		params.Add("billersCode", *billersCode)
+		log.Printf("INFO: Including billers code: %s", *billersCode)
 	}
 	if quantity != nil {
 		params.Add("quantity", *quantity)
+		log.Printf("INFO: Including quantity: %s", *quantity)
 	}
 	if variationCode != nil {
 		params.Add("variation_code", *variationCode)
+		log.Printf("INFO: Including variation code: %s", *variationCode)
 	}
 
 	u.RawQuery = params.Encode()
-	fmt.Println("Full Request URL:", u.String())
+	log.Printf("INFO: Making purchase request to: %s", u.String())
 
 	req, err := http.NewRequest("POST", u.String(), nil)
 	if err != nil {
+		log.Printf("ERROR: Failed to create purchase request: %v", err)
 		return nil, fmt.Errorf("error creating request: %v", err)
 	}
 
 	addHeaders(req, true)
+	log.Printf("INFO: Added headers to purchase request")
 
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
+		log.Printf("ERROR: Failed to execute purchase request: %v", err)
 		return nil, err
 	}
 	defer res.Body.Close()
 
-	return ioutil.ReadAll(res.Body)
+	log.Printf("INFO: Purchase request completed with status: %d", res.StatusCode)
+
+	body, err := ioutil.ReadAll(res.Body)
+	if err != nil {
+		log.Printf("ERROR: Failed to read purchase response body: %v", err)
+		return nil, fmt.Errorf("error reading response body: %v", err)
+	}
+
+	log.Printf("INFO: Successfully completed service purchase for RequestID: %s", requestId)
+	return body, nil
 }

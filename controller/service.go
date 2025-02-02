@@ -260,7 +260,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	var transStat string
 	if response.Code != "000" {
 		transStat = "Declined"
-		saveTransaction(image, serviceId, date, time, amount, transStat, username, reqID, serviceType, w)
+		SaveTransaction(image, serviceId, date, time, amount, transStat, username, reqID, serviceType, w)
 
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(structs.StructureResponse(map[string]string{
@@ -273,7 +273,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 
 	transStat = "Approved"
 	db.WalletTrans(amount, userId)
-	saveTransaction(image, serviceId, date, time, amount, transStat, username, reqID, serviceType, w)
+	SaveTransaction(image, serviceId, date, time, amount, transStat, username, reqID, serviceType, w)
 
 	// Format response and send to client
 	formattedResp, err := models.FormatResponse(resp, serviceType)
@@ -310,7 +310,7 @@ func getServiceImage(serviceType string) string {
 	}
 }
 
-func saveTransaction(image, serviceId, date, time, amount, status, username, reqID, serviceType string, w http.ResponseWriter) {
+func SaveTransaction(image, serviceId, date, time, amount, status, username, reqID, serviceType string, w http.ResponseWriter) {
 	trans := &db.Transaction{
 		IconUrl:      image,
 		Title:        serviceId,
@@ -327,4 +327,25 @@ func saveTransaction(image, serviceId, date, time, amount, status, username, req
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to save transaction: " + err.Error()))
 	}
+
+}
+
+func SaveTransactionv2(image, serviceId, date, time, amount, status, username, reqID, serviceType string) {
+	trans := &db.Transaction{
+		IconUrl:      image,
+		Title:        serviceId,
+		Date:         date,
+		Time:         time,
+		Amount:       amount,
+		Status:       status,
+		User:         username,
+		TransctionId: reqID,
+		Service:      serviceType,
+	}
+	err := db.SetTransaction(trans)
+	if err != nil {
+		log.Printf("ERROR: Failed to update balance for customer",
+			err)
+	}
+
 }

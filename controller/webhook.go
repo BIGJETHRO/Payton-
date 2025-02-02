@@ -2,6 +2,7 @@ package controller
 
 import (
 	"app/db"
+	"app/helper"
 	"app/mail"
 	"app/models"
 	"crypto/hmac"
@@ -233,8 +234,20 @@ func handleFundingSuccessful(data ChargeWebhook) {
 		return
 	}
 
+	user, err := db.GetUserbyEmail(data.Customer.Email)
+	if err != nil {
+		log.Printf("ERROR: Failed to update balance for customer %s: %v",
+			data.Customer.Email, err)
+		return
+	}
+	amountStr := strconv.FormatInt(amount, 10)
+
+	date := helper.GetDate()
+	time := helper.GetTime()
+	SaveTransactionv2("assets/images/transfer.svg", "Funding", date, time, amountStr, "Approved", strconv.Itoa(user.ID), data.Reference, "Funding")
+
 	log.Printf("INFO: Sending transaction email to customer: %s", data.Customer.Email)
-	mail.TransactionMail(
+	mail.FundingMail(
 		data.Customer.FirstName,
 		strconv.FormatInt(data.Amount, 10),
 		data.Channel,

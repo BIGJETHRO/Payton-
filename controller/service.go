@@ -4,6 +4,7 @@ import (
 	"app/auth"
 	"app/db"
 	"app/helper"
+	"app/mail"
 	"app/models"
 	structs "app/struct"
 	"encoding/json"
@@ -285,6 +286,17 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(structs.StructureResponse(formattedResp, "Purchase successful"))
+
+	if serviceType == "electricity-bill" {
+		mail.ElectricityMail(
+			user.Fullname,
+			formattedResp.Amount,
+			*billersCode, // Meter Number
+			formattedResp.MainToken,
+			strconv.FormatFloat(formattedResp.MainTokenUnits, 'f', 2, 64),
+			user.Email,
+		)
+	}
 }
 
 // Helper functions

@@ -3,114 +3,118 @@ package models
 import (
 	"encoding/json"
 	"log"
-	"strconv"
 	"time"
 )
 
 // Transaction represents the formatted response structure for client
 type Transaction struct {
-	Amount          Float64String `json:"amount"`
-	Status          string        `json:"status"`
-	Phone           string        `json:"phone"`
-	Email           string        `json:"email"`
-	Name            *string       `json:"name,omitempty"`
-	ProductName     string        `json:"product_name"`
-	TransactionID   string        `json:"transaction_id"`
-	TransactionDate string        `json:"transaction_date"`
-	Type            string        `json:"type,omitempty"`
-	TotalAmount     Float64String `json:"total_amount,omitempty"`
-	Commission      Float64String `json:"commission,omitempty"`
-	UniqueElement   string        `json:"unique_element,omitempty"`
+	// Base fields
+	Amount          string  `json:"amount"`
+	Status          string  `json:"status"`
+	Phone           string  `json:"phone"`
+	Email           string  `json:"email"`
+	Name            *string `json:"name,omitempty"`
+	ProductName     string  `json:"product_name"`
+	TransactionID   string  `json:"transaction_id"`
+	TransactionDate string  `json:"transaction_date"`
+	Type            string  `json:"type,omitempty"`
+	TotalAmount     float64 `json:"total_amount,omitempty"`
+	Commission      float64 `json:"commission,omitempty"`
+	UniqueElement   string  `json:"unique_element,omitempty"`
+	PurchasedCode   string  `json:"purchased_code,omitempty"`
 
-	// Token related fields
-	Token         *string `json:"token,omitempty"`          // Generic token field
-	PurchasedCode *string `json:"purchased_code,omitempty"` // For some services
+	// Platform and method info
+	Channel  string `json:"channel,omitempty"`
+	Platform string `json:"platform,omitempty"`
+	Method   string `json:"method,omitempty"`
 
-	// Electricity specific fields
-	MainToken             *string        `json:"main_token,omitempty"`
-	MainTokenDescription  *string        `json:"main_token_description,omitempty"`
-	MainTokenUnits        *Float64String `json:"main_token_units,omitempty"`
-	MainTokenTax          *Float64String `json:"main_token_tax,omitempty"`
-	MainTokenAmount       *Float64String `json:"main_token_amount,omitempty"`
-	BonusToken            *string        `json:"bonus_token,omitempty"`
-	BonusTokenDescription *string        `json:"bonus_token_description,omitempty"`
-	BonusTokenUnits       *Float64String `json:"bonus_token_units,omitempty"`
+	// Service-specific fields
+	UnitPrice           string      `json:"unit_price,omitempty"`
+	Quantity            int         `json:"quantity,omitempty"`
+	ServiceVerification interface{} `json:"service_verification,omitempty"`
+	ConvinienceFee      float64     `json:"convinience_fee,omitempty"`
 
-	// Cable specific fields
-	CustomerID       *int    `json:"customer_id,omitempty"`
-	SubscriptionType *string `json:"subscription_type,omitempty"`
+	// Cable TV specific
+	CustomerID *int   `json:"customer_id,omitempty"`
+	IsApi      *int   `json:"is_api,omitempty"`
+	UpdatedAt  string `json:"updated_at,omitempty"`
+	CreatedAt  string `json:"created_at,omitempty"`
+	ID         *int   `json:"id,omitempty"`
 
-	// Additional fields for postpaid electricity
-	UtilityName       *string `json:"utility_name,omitempty"`
-	ExchangeReference *string `json:"exchange_reference,omitempty"`
+	// Electricity specific
+	MainToken             string   `json:"main_token,omitempty"`
+	MainTokenDescription  string   `json:"main_token_description,omitempty"`
+	MainTokenUnits        float64  `json:"main_token_units,omitempty"`
+	MainTokenTax          float64  `json:"main_token_tax,omitempty"`
+	MainTokenAmount       float64  `json:"main_token_amount,omitempty"`
+	BonusToken            string   `json:"bonus_token,omitempty"`
+	BonusTokenDescription string   `json:"bonus_token_description,omitempty"`
+	BonusTokenUnits       float64  `json:"bonus_token_units,omitempty"`
+	BonusTokenTax         *float64 `json:"bonus_token_tax,omitempty"`
+	BonusTokenAmount      *float64 `json:"bonus_token_amount,omitempty"`
+	TariffIndex           string   `json:"tariff_index,omitempty"`
+	DebtDescription       string   `json:"debt_description,omitempty"`
+
+	// Postpaid electricity specific
+	UtilityName       string  `json:"utility_name,omitempty"`
+	ExchangeReference string  `json:"exchange_reference,omitempty"`
 	Balance           *string `json:"balance,omitempty"`
 }
 
-// ApiResponse represents the complete API response structure
+// ApiResponse represents the raw API response structure
 type ApiResponse struct {
 	Code                string `json:"code"`
 	ResponseDescription string `json:"response_description"`
 	RequestID           string `json:"requestId"`
 	Amount              string `json:"amount"`
-	TransactionDate     struct {
-		Date         string `json:"date"`
-		TimezoneType int    `json:"timezone_type"`
-		Timezone     string `json:"timezone"`
-	} `json:"transaction_date"`
-	Content *struct {
+	TransactionDate     string `json:"transaction_date"`
+	PurchasedCode       string `json:"purchased_code"`
+
+	// Electricity specific root-level fields
+	MainToken             string  `json:"mainToken,omitempty"`
+	MainTokenDescription  string  `json:"mainTokenDescription,omitempty"`
+	MainTokenUnits        float64 `json:"mainTokenUnits,omitempty"`
+	MainTokenTax          float64 `json:"mainTokenTax,omitempty"`
+	MainsTokenAmount      float64 `json:"mainsTokenAmount,omitempty"`
+	BonusToken            string  `json:"bonusToken,omitempty"`
+	BonusTokenDescription string  `json:"bonusTokenDescription,omitempty"`
+	BonusTokenUnits       float64 `json:"bonusTokenUnits,omitempty"`
+	TariffIndex           string  `json:"tariffIndex,omitempty"`
+	DebtDescription       string  `json:"debtDescription,omitempty"`
+	UtilityName           string  `json:"utilityName,omitempty"`
+	ExchangeReference     string  `json:"exchangeReference,omitempty"`
+	Balance               *string `json:"balance,omitempty"`
+
+	Content struct {
 		Transactions struct {
-			Amount        Float64String `json:"amount"`
-			Status        string        `json:"status"`
-			Phone         string        `json:"phone"`
-			Email         string        `json:"email"`
-			Name          *string       `json:"name,omitempty"`
-			ProductName   string        `json:"product_name,omitempty"`
-			TransactionID string        `json:"transactionId"`
-			Type          string        `json:"type,omitempty"`
-			TotalAmount   Float64String `json:"total_amount,omitempty"`
-			Commission    Float64String `json:"commission,omitempty"`
-			UniqueElement string        `json:"unique_element,omitempty"`
-			CustomerID    *int          `json:"customer_id,omitempty"`
+			Status              string      `json:"status"`
+			ProductName         string      `json:"product_name"`
+			UniqueElement       string      `json:"unique_element"`
+			UnitPrice           string      `json:"unit_price"`
+			Quantity            int         `json:"quantity"`
+			ServiceVerification interface{} `json:"service_verification"`
+			Channel             string      `json:"channel"`
+			Commission          float64     `json:"commission"`
+			TotalAmount         float64     `json:"total_amount"`
+			Discount            interface{} `json:"discount"`
+			Type                string      `json:"type"`
+			Email               string      `json:"email"`
+			Phone               string      `json:"phone"`
+			Name                interface{} `json:"name"`
+			ConvinienceFee      float64     `json:"convinience_fee"`
+			Amount              string      `json:"amount"`
+			Platform            string      `json:"platform"`
+			Method              string      `json:"method"`
+			TransactionID       string      `json:"transactionId"`
+
+			// Cable TV specific fields
+			CustomerID *int   `json:"customer_id,omitempty"`
+			IsApi      *int   `json:"is_api,omitempty"`
+			UpdatedAt  string `json:"updated_at,omitempty"`
+			CreatedAt  string `json:"created_at,omitempty"`
+			ID         *int   `json:"id,omitempty"`
 		} `json:"transactions"`
-	} `json:"content,omitempty"`
-
-	// Fields that might appear at root level
-	PurchasedCode         *string        `json:"purchased_code,omitempty"`
-	MainToken             *string        `json:"mainToken,omitempty"`
-	MainTokenDescription  *string        `json:"mainTokenDescription,omitempty"`
-	MainTokenUnits        *Float64String `json:"mainTokenUnits,omitempty"`
-	MainTokenTax          *Float64String `json:"mainTokenTax,omitempty"`
-	MainsTokenAmount      *Float64String `json:"mainsTokenAmount,omitempty"`
-	BonusToken            *string        `json:"bonusToken,omitempty"`
-	BonusTokenDescription *string        `json:"bonusTokenDescription,omitempty"`
-	BonusTokenUnits       *Float64String `json:"bonusTokenUnits,omitempty"`
-	UtilityName           *string        `json:"utilityName,omitempty"`
-	ExchangeReference     *string        `json:"exchangeReference,omitempty"`
-	Balance               *string        `json:"balance,omitempty"`
-}
-
-// Float64String custom type for handling both string and number values
-type Float64String float64
-
-func (f *Float64String) UnmarshalJSON(data []byte) error {
-	// Try as string first
-	var stringValue string
-	if err := json.Unmarshal(data, &stringValue); err == nil {
-		value, err := strconv.ParseFloat(stringValue, 64)
-		if err != nil {
-			return err
-		}
-		*f = Float64String(value)
-		return nil
-	}
-
-	// Try as float64
-	var floatValue float64
-	if err := json.Unmarshal(data, &floatValue); err != nil {
-		return err
-	}
-	*f = Float64String(floatValue)
-	return nil
+	} `json:"content"`
 }
 
 func FormatResponse(apiResp []byte, serviceType string) (*Transaction, error) {
@@ -123,34 +127,38 @@ func FormatResponse(apiResp []byte, serviceType string) (*Transaction, error) {
 
 	// Handle transaction date formatting
 	formattedDate := "N/A"
-	if response.TransactionDate.Date != "" {
-		// Parse the date string which is in format "2019-07-23 10:17:16.000000"
-		parsedDate, err := time.Parse("2006-01-02 15:04:05.000000", response.TransactionDate.Date)
+	if response.TransactionDate != "" {
+		parsedDate, err := time.Parse(time.RFC3339Nano, response.TransactionDate)
 		if err == nil {
 			formattedDate = parsedDate.Format("Jan 2, 2006")
 		}
 	}
 
-	// Create base transaction
+	// Create base transaction with common fields
 	transaction := &Transaction{
-		TransactionDate: formattedDate,
+		Amount:          response.Content.Transactions.Amount,
 		Status:          response.Content.Transactions.Status,
 		Phone:           response.Content.Transactions.Phone,
 		Email:           response.Content.Transactions.Email,
-		Name:            response.Content.Transactions.Name,
 		ProductName:     response.Content.Transactions.ProductName,
 		TransactionID:   response.Content.Transactions.TransactionID,
-		Amount:          response.Content.Transactions.Amount,
+		TransactionDate: formattedDate,
 		Type:            response.Content.Transactions.Type,
 		TotalAmount:     response.Content.Transactions.TotalAmount,
 		Commission:      response.Content.Transactions.Commission,
 		UniqueElement:   response.Content.Transactions.UniqueElement,
+		PurchasedCode:   response.PurchasedCode,
+		Channel:         response.Content.Transactions.Channel,
+		Platform:        response.Content.Transactions.Platform,
+		Method:          response.Content.Transactions.Method,
+		UnitPrice:       response.Content.Transactions.UnitPrice,
+		Quantity:        response.Content.Transactions.Quantity,
+		ConvinienceFee:  response.Content.Transactions.ConvinienceFee,
 	}
 
-	// Add service-specific fields
+	// Add service-specific fields based on service type
 	switch serviceType {
 	case "electricity-bill":
-		transaction.Token = response.MainToken
 		transaction.MainToken = response.MainToken
 		transaction.MainTokenDescription = response.MainTokenDescription
 		transaction.MainTokenUnits = response.MainTokenUnits
@@ -159,18 +167,27 @@ func FormatResponse(apiResp []byte, serviceType string) (*Transaction, error) {
 		transaction.BonusToken = response.BonusToken
 		transaction.BonusTokenDescription = response.BonusTokenDescription
 		transaction.BonusTokenUnits = response.BonusTokenUnits
+		transaction.TariffIndex = response.TariffIndex
+		transaction.DebtDescription = response.DebtDescription
 		transaction.UtilityName = response.UtilityName
 		transaction.ExchangeReference = response.ExchangeReference
 		transaction.Balance = response.Balance
-		transaction.PurchasedCode = response.PurchasedCode
 
 	case "cable-tv":
 		transaction.CustomerID = response.Content.Transactions.CustomerID
-		transaction.PurchasedCode = response.PurchasedCode
+		transaction.IsApi = response.Content.Transactions.IsApi
+		transaction.UpdatedAt = response.Content.Transactions.UpdatedAt
+		transaction.CreatedAt = response.Content.Transactions.CreatedAt
+		transaction.ID = response.Content.Transactions.ID
+	}
 
-	case "airtime", "data":
-		transaction.PurchasedCode = response.PurchasedCode
+	// Handle name field
+	if response.Content.Transactions.Name != nil {
+		if nameStr, ok := response.Content.Transactions.Name.(string); ok {
+			transaction.Name = &nameStr
+		}
 	}
 
 	return transaction, nil
 }
+

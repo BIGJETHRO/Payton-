@@ -240,21 +240,24 @@ func handleFundingSuccessful(data ChargeWebhook) {
 			data.Customer.Email, err)
 		return
 	}
-	amountStr := strconv.FormatInt(amount, 10)
-
+	
+	// Divide amount by 100 before converting to string
+	amountStr := strconv.FormatInt(data.Amount/100, 10)
+	
 	date := helper.GetDate()
 	time := helper.GetTime()
 	SaveTransactionv2("assets/images/transfer.svg", "Funding", date, time, amountStr, "Approved", strconv.Itoa(user.ID), data.Reference, "Funding")
-
+	
 	log.Printf("INFO: Sending transaction email to customer: %s", data.Customer.Email)
 	mail.FundingMail(
 		data.Customer.FirstName,
-		strconv.FormatInt(data.Amount, 10),
+		amountStr, // Use the correctly formatted amount
 		data.Channel,
 		data.Currency,
 		data.Customer.Email,
 	)
 	log.Printf("INFO: Successfully processed funding for customer: %s", data.Customer.Email)
+	
 }
 
 func handleTransferSuccess(data TransferWebhook) {

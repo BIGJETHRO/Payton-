@@ -64,11 +64,11 @@ type Transaction struct {
 // ApiResponse represents the raw API response structure
 type ApiResponse struct {
 	Code                string `json:"code"`
-	ResponseDescription string `json:"response_description"`
-	RequestID           string `json:"requestId"`
-	Amount              string `json:"amount"`
-	TransactionDate     string `json:"transaction_date"`
-	PurchasedCode       string `json:"purchased_code"`
+	ResponseDescription string `json:"response_description,omitempty"`
+	RequestID           string `json:"requestId,omitempty"`
+	Amount              string `json:"amount,omitempty"`
+	TransactionDate     string `json:"transaction_date,omitempty"`
+	PurchasedCode       string `json:"purchased_code,omitempty"`
 
 	// Electricity specific root-level fields
 	MainToken             string  `json:"mainToken,omitempty"`
@@ -87,25 +87,25 @@ type ApiResponse struct {
 
 	Content struct {
 		Transactions struct {
-			Status              string      `json:"status"`
-			ProductName         string      `json:"product_name"`
-			UniqueElement       string      `json:"unique_element"`
-			UnitPrice           string      `json:"unit_price"`
-			Quantity            int         `json:"quantity"`
-			ServiceVerification interface{} `json:"service_verification"`
-			Channel             string      `json:"channel"`
-			Commission          float64     `json:"commission"`
-			TotalAmount         float64     `json:"total_amount"`
-			Discount            interface{} `json:"discount"`
-			Type                string      `json:"type"`
-			Email               string      `json:"email"`
+			Status              string      `json:"status,omitempty"`
+			ProductName         string      `json:"product_name,omitempty"`
+			UniqueElement       string      `json:"unique_element,omitempty"`
+			UnitPrice           string      `json:"unit_price,omitempty"`
+			Quantity            int         `json:"quantity,omitempty"`
+			ServiceVerification interface{} `json:"service_verification,omitempty"`
+			Channel             string      `json:"channel,omitempty"`
+			Commission          float64     `json:"commission,omitempty"`
+			TotalAmount         float64     `json:"total_amount,omitempty"`
+			Discount            interface{} `json:"discount,omitempty"`
+			Type                string      `json:"type,omitempty"`
+			Email               string      `json:"email,omitempty"`
 			Phone               string      `json:"phone"`
-			Name                interface{} `json:"name"`
-			ConvinienceFee      float64     `json:"convinience_fee"`
-			Amount              string      `json:"amount"`
-			Platform            string      `json:"platform"`
-			Method              string      `json:"method"`
-			TransactionID       string      `json:"transactionId"`
+			Name                interface{} `json:"name,omitempty"`
+			ConvinienceFee      float64     `json:"convinience_fee,omitempty"`
+			Amount              string      `json:"amount,omitempty"`
+			Platform            string      `json:"platform,omitempty"`
+			Method              string      `json:"method,omitempty"`
+			TransactionID       string      `json:"transactionId,omitempty"`
 
 			// Cable TV specific fields
 			CustomerID *int   `json:"customer_id,omitempty"`
@@ -190,4 +190,3 @@ func FormatResponse(apiResp []byte, serviceType string) (*Transaction, error) {
 
 	return transaction, nil
 }
-

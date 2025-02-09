@@ -74,6 +74,12 @@ func TransferToUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if userId == recieverId {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("You cannot transfer funds to yourself"))
+		return
+	}
+
 	// Perform the fund transfer
 	err = db.TransferFunds(amount, userId, recieverId)
 	if err != nil {

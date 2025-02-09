@@ -28,7 +28,7 @@ func GetTrans(w http.ResponseWriter, r *http.Request) {
 	resp, err := db.GetTransactions(username)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error fecting transactions"))
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error fecting transactions" + err.Error()))
 		return
 	}
 

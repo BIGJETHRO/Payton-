@@ -108,12 +108,11 @@ func GetTransactions(id string) ([]TransactionPayload, error) {
 	// Use $1 for parameterized query and quote 'user' as it's a reserved keyword
 	// Order by date and time in descending order to get the most recent transaction first
 	rows, err := db.Query(`
-    SELECT iconurl, title, date, time, amount, status 
-    FROM transactions 
-    WHERE "user" = $1 OR recipient = $1 
-    ORDER BY date DESC, time DESC
-`, id)
-
+        SELECT iconurl, title, date, time, amount, status 
+        FROM transactions 
+        WHERE "user" = $1 
+        ORDER BY date DESC, time DESC
+    `, id)
 	if err != nil {
 		return nil, err
 	}

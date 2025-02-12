@@ -8,6 +8,7 @@ import (
 	"app/models"
 	structs "app/struct"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -24,6 +25,17 @@ type PurchaseBodyRequest struct {
 	RequestID        string `json:"request_id" validate:"required"`
 	Quantity         string `json:"quantity,omitempty" validate:"omitempty,numeric,gt=0"`
 	TransactionPin   string `json:"transaction_pin" validate:"required,len=4"`
+}
+
+func (t *PurchaseBodyRequest) Validate() error {
+	amount, err := strconv.ParseFloat(t.Amount, 64)
+	if err != nil {
+		return errors.New("amount must be a valid number")
+	}
+	if amount <= 0 {
+		return errors.New("amount must be greater than 0")
+	}
+	return nil
 }
 
 type Service struct {

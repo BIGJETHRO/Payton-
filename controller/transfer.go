@@ -6,6 +6,7 @@ import (
 	"app/helper"
 	structs "app/struct"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"net/http"
@@ -20,17 +21,18 @@ type TransferBody struct {
 	To             string `json:"to" validate:"required"`
 }
 
+func (t *TransferBody) Validate() error {
+	amount, err := strconv.ParseFloat(t.Amount, 64)
+	if err != nil {
+		return errors.New("amount must be a valid number")
+	}
+	if amount <= 0 {
+		return errors.New("amount must be greater than 0")
+	}
+	return nil
+}
 func TransferToUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-
-	validatedReq, ok := r.Context().Value("validatedRequest").(*TransferBody)
-	if !ok {
-		http.Error(w, "Invalid request context", http.StatusBadRequest)
-		return
-	}
-
-	// Now you can safely use the validated data
-	fmt.Printf("Validated transfer request: %+v\n", validatedReq)
 
 	// Get the username from the context
 	username, ok := r.Context().Value("username").(string)
@@ -55,6 +57,12 @@ func TransferToUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer r.Body.Close()
+
+	if err := transferBody.Validate(); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse(err.Error()))
+		return
+	}
 
 	amount := transferBody.Amount
 	transactionPin := transferBody.TransactionPin

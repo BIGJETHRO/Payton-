@@ -23,6 +23,15 @@ type TransferBody struct {
 func TransferToUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
+	validatedReq, ok := r.Context().Value("validatedRequest").(*TransferBody)
+	if !ok {
+		http.Error(w, "Invalid request context", http.StatusBadRequest)
+		return
+	}
+
+	// Now you can safely use the validated data
+	fmt.Printf("Validated transfer request: %+v\n", validatedReq)
+
 	// Get the username from the context
 	username, ok := r.Context().Value("username").(string)
 	if !ok || username == "" {

@@ -22,6 +22,7 @@ func init() {
 
 func ValidationMiddleware(next http.HandlerFunc, requestType interface{}) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("Validation middleware called")
 		w.Header().Set("Content-Type", "application/json")
 
 		if r.Method == "GET" {

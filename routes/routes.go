@@ -48,7 +48,7 @@ func Routes() {
 	protected.HandleFunc("/services/{service-type}/verify/{service-id}", middleware.ValidationMiddleware(controller.VerifyService, controller.ServiceRequestBody{})).Methods("POST")
 	protected.HandleFunc("/services/{service-type}/purchase/{service-id}", middleware.ValidationMiddleware(controller.PurchaseService, controller.PurchaseBodyRequest{})).Methods("POST")
 	protected.HandleFunc("/services/{service-type}", controller.GetServices).Methods("GET")
-	protected.HandleFunc("/transfer", middleware.ValidationMiddleware(controller.TransferToUser, controller.TransferBody{})).Methods("POST")
+	protected.HandleFunc("/transfer", middleware.ValidationMiddleware(controller.TransferToUser, &controller.TransferBody{})).Methods("POST")
 	protected.HandleFunc("/verify-user/{tag}", controller.FetchUserByTag).Methods("GET")
 
 	//Payment routes

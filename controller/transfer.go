@@ -15,9 +15,9 @@ import (
 )
 
 type TransferBody struct {
-	Amount         string `json:"amount"`
-	TransactionPin string `json:"transaction_pin"`
-	To             string `json:"to"`
+	Amount         string `json:"amount" validate:"required,numeric,gt=0"`
+	TransactionPin string `json:"transaction_pin" validate:"required,len=4"`
+	To             string `json:"to" validate:"required"`
 }
 
 func TransferToUser(w http.ResponseWriter, r *http.Request) {

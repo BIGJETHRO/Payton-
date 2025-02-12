@@ -16,13 +16,13 @@ import (
 )
 
 type PurchaseBodyRequest struct {
-	BillersCode      string `json:"recipient,omit_empty"`     //Optional
-	SubscriptionType string `json:"payment_type,omitempty"`   // Optional field
-	VariationCode    string `json:"variation_code,omitempty"` // Optional
-	Amount           string `json:"amount"`
-	Phone            string `json:"phone"`
-	RequestID        string `json:"request_id"`
-	Quantity         string `json:"quantity,omitempty"` // Optional field
+	BillersCode      string `json:"recipient,omitempty"`
+	SubscriptionType string `json:"payment_type,omitempty"`
+	VariationCode    string `json:"variation_code,omitempty"`
+	Amount           string `json:"amount" validate:"required,numeric,gt=0"`
+	Phone            string `json:"phone" validate:"required"`
+	RequestID        string `json:"request_id" validate:"required"`
+	Quantity         string `json:"quantity,omitempty" validate:"omitempty,numeric,gt=0"`
 	TransactionPin   string `json:"transaction_pin" validate:"required,len=4"`
 }
 

@@ -7,7 +7,7 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 
 # This program built for i386-apple-darwin11.3.0
 
-# Make data base, printed on Sun Feb  9 13:52:40 2025
+# Make data base, printed on Wed Feb 12 11:52:30 2025
 
 # Variables
 
@@ -54,7 +54,7 @@ ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.CtAVqG8Sjs/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.9W8Y9IYdqG/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
@@ -129,6 +129,8 @@ XPC_SERVICE_NAME = application.com.microsoft.VSCode.28599711.28599717
 +D = $(patsubst %/,%,$(dir $+))
 # environment
 GOTELEMETRY_GOPLS_CLIENT_TOKEN = 593
+# environment
+VSCODE_L10N_BUNDLE_LOCATION = 
 # automatic
 +F = $(notdir $+)
 # environment
@@ -152,9 +154,9 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 41209
+VSCODE_PID = 18247
 # variable set hash-table stats:
-# Load=71/1024=7%, Rehash=0, Collisions=1/92=1%
+# Load=72/1024=7%, Rehash=0, Collisions=1/93=1%
 
 # Pattern-specific Variable Values
 
@@ -236,7 +238,7 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Sun Feb  9 13:52:40 2025
+# Finished Make data base on Wed Feb 12 11:52:30 2025
 
  
 make: *** No rule to make target `all'.  Stop.

@@ -25,16 +25,16 @@ func Routes() {
 	public.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, "Successfully running")
 	}).Methods("GET")
-	public.HandleFunc("/auth/user/signup", middleware.ValidationMiddleware(auth.RegisterUser, auth.SignUpRequest{})).Methods("POST")
-	public.HandleFunc("/auth/user/signin", middleware.ValidationMiddleware(auth.LoginUser, auth.LoginRequest{})).Methods("POST")
+	public.HandleFunc("/auth/user/signup", middleware.ValidationMiddleware(auth.RegisterUser, &auth.SignUpRequest{})).Methods("POST")
+	public.HandleFunc("/auth/user/signin", middleware.ValidationMiddleware(auth.LoginUser, &auth.LoginRequest{})).Methods("POST")
 	public.HandleFunc("/auth/user/verifyotp", auth.VerifyOtp).Methods("POST")
-	public.HandleFunc("/auth/user/reset-password", middleware.ValidationMiddleware(auth.RequestPasswordReset, auth.ResetMail{})).Methods("POST")
-	public.HandleFunc("/auth/user/set-password", middleware.ValidationMiddleware(auth.SetPassword, auth.ResetPasswordBody{})).Methods("POST")
+	public.HandleFunc("/auth/user/reset-password", middleware.ValidationMiddleware(auth.RequestPasswordReset, &auth.ResetMail{})).Methods("POST")
+	public.HandleFunc("/auth/user/set-password", middleware.ValidationMiddleware(auth.SetPassword, &auth.ResetPasswordBody{})).Methods("POST")
 
 	// Protected routes that require authentication
 	protected := r.PathPrefix("/").Subrouter()
-	protected.HandleFunc("/auth/user/transaction-pin", middleware.ValidationMiddleware(auth.CreateTransactionPin, auth.TransactionPinBody{})).Methods("POST")
-	protected.HandleFunc("/auth/user/transaction-pin/update", middleware.ValidationMiddleware(auth.UpdateTransactionPin, auth.UpdateTransactionPinBody{})).Methods("POST")
+	protected.HandleFunc("/auth/user/transaction-pin", middleware.ValidationMiddleware(auth.CreateTransactionPin, &auth.TransactionPinBody{})).Methods("POST")
+	protected.HandleFunc("/auth/user/transaction-pin/update", middleware.ValidationMiddleware(auth.UpdateTransactionPin, &auth.UpdateTransactionPinBody{})).Methods("POST")
 	protected.HandleFunc("/auth/token", controller.Auth).Methods("POST")
 	protected.HandleFunc("/user", controller.GetCurrentUser).Methods("GET")
 	protected.HandleFunc("/user/transactions", controller.GetTrans).Methods("GET")
@@ -45,18 +45,18 @@ func Routes() {
 
 	//Services Routes
 	protected.HandleFunc("/services/{service-type}/variations/{service-id}", controller.GetServiceVariations).Methods("GET")
-	protected.HandleFunc("/services/{service-type}/verify/{service-id}", middleware.ValidationMiddleware(controller.VerifyService, controller.ServiceRequestBody{})).Methods("POST")
-	protected.HandleFunc("/services/{service-type}/purchase/{service-id}", middleware.ValidationMiddleware(controller.PurchaseService, controller.PurchaseBodyRequest{})).Methods("POST")
+	protected.HandleFunc("/services/{service-type}/verify/{service-id}", middleware.ValidationMiddleware(controller.VerifyService, &controller.ServiceRequestBody{})).Methods("POST")
+	protected.HandleFunc("/services/{service-type}/purchase/{service-id}", middleware.ValidationMiddleware(controller.PurchaseService, &controller.PurchaseBodyRequest{})).Methods("POST")
 	protected.HandleFunc("/services/{service-type}", controller.GetServices).Methods("GET")
 	protected.HandleFunc("/transfer", middleware.ValidationMiddleware(controller.TransferToUser, &controller.TransferBody{})).Methods("POST")
 	protected.HandleFunc("/verify-user/{tag}", controller.FetchUserByTag).Methods("GET")
 
 	//Payment routes
 	protected.HandleFunc("/payment/banks", controller.FetchBanks).Methods("GET")
-	protected.HandleFunc("/payment/verify", middleware.ValidationMiddleware(controller.VerifyAccountDetails, controller.ValidateBankDetailsRequest{})).Methods("POST")
-	protected.HandleFunc("/payment/create-recipient", middleware.ValidationMiddleware(controller.CreateRecipient, controller.BankDetailsRequest{})).Methods("POST")
+	protected.HandleFunc("/payment/verify", middleware.ValidationMiddleware(controller.VerifyAccountDetails, &controller.ValidateBankDetailsRequest{})).Methods("POST")
+	protected.HandleFunc("/payment/create-recipient", middleware.ValidationMiddleware(controller.CreateRecipient, &controller.BankDetailsRequest{})).Methods("POST")
 	protected.HandleFunc("/payment/recipients", controller.FetchUserBankDetails).Methods("GET")
-	protected.HandleFunc("/payment/withdraw", middleware.ValidationMiddleware(controller.WithdrawMoney, controller.WithdrawMoneyRequest{})).Methods("POST")
+	protected.HandleFunc("/payment/withdraw", middleware.ValidationMiddleware(controller.WithdrawMoney, &controller.WithdrawMoneyRequest{})).Methods("POST")
 
 	// Apply the middleware to all protected routes
 	protected.Use(middleware.AuthMiddleware)

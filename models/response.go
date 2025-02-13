@@ -2,9 +2,32 @@ package models
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"time"
 )
+
+type FlexibleAmount string
+
+func (fa *FlexibleAmount) UnmarshalJSON(data []byte) error {
+	// Try unmarshaling as string first
+	var strValue string
+	if err := json.Unmarshal(data, &strValue); err == nil {
+		*fa = FlexibleAmount(strValue)
+		return nil
+	}
+
+	// If string unmarshal fails, try as number
+	var floatValue float64
+	if err := json.Unmarshal(data, &floatValue); err == nil {
+		// Convert float to string with 2 decimal places
+		*fa = FlexibleAmount(fmt.Sprintf("%.2f", floatValue))
+		return nil
+	}
+
+	// If both fail, return the original error
+	return fmt.Errorf("amount must be either string or number, got %s", string(data))
+}
 
 // Transaction represents the formatted response structure for client
 type Transaction struct {
@@ -63,12 +86,12 @@ type Transaction struct {
 
 // ApiResponse represents the raw API response structure
 type ApiResponse struct {
-	Code                string `json:"code"`
-	ResponseDescription string `json:"response_description,omitempty"`
-	RequestID           string `json:"requestId,omitempty"`
-	Amount              string `json:"amount,omitempty"`
-	TransactionDate     string `json:"transaction_date,omitempty"`
-	PurchasedCode       string `json:"purchased_code,omitempty"`
+	Code                string         `json:"code"`
+	ResponseDescription string         `json:"response_description,omitempty"`
+	RequestID           string         `json:"requestId,omitempty"`
+	Amount              FlexibleAmount `json:"amount,omitempty"`
+	TransactionDate     string         `json:"transaction_date,omitempty"`
+	PurchasedCode       string         `json:"purchased_code,omitempty"`
 
 	// Electricity specific root-level fields
 	MainToken             string  `json:"mainToken,omitempty"`

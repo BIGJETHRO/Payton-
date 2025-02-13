@@ -177,17 +177,21 @@ func VerifyService(w http.ResponseWriter, r *http.Request) {
 
 func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	log.Println("Starting PurchaseService handler")
 
 	// Get username from context
 	username, ok := r.Context().Value("username").(string)
 	if !ok || username == "" {
+		log.Println("Authentication failed: missing username in context")
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Unauthorized: missing username in context"))
 		return
 	}
+	log.Printf("Processing request for user: %s", username)
 
 	userId, err := strconv.Atoi(username)
 	if err != nil {
+		log.Printf("User ID conversion failed: %v", err)
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid user ID format"))
 		return
@@ -197,19 +201,23 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	params := mux.Vars(r)
 	serviceId := params["service-id"]
 	serviceType := params["service-type"]
+	log.Printf("Service details - ID: %s, Type: %s", serviceId, serviceType)
 
 	var PurchaseBody PurchaseBodyRequest
 
 	// Generate request ID
 	reqID, _ := helper.GenerateRequestID(12)
+	log.Printf("Generated request ID: %s", reqID)
 
 	// Decode request body
 	if err := json.NewDecoder(r.Body).Decode(&PurchaseBody); err != nil {
+		log.Printf("Request body decode failed: %v", err)
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid request body"))
 		return
 	}
 	defer r.Body.Close()
+	log.Printf("Request body decoded successfully: %+v", PurchaseBody)
 
 	// Extract fields from the decoded body
 	amount := PurchaseBody.Amount
@@ -217,63 +225,77 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	transactionPin := PurchaseBody.TransactionPin
 	date := helper.GetDate()
 	time := helper.GetTime()
+	log.Printf("Transaction details - Amount: %s, Phone: %s, Date: %s, Time: %s", amount, phone, date, time)
 
 	// Handle optional fields
 	subscriptionType := optionalString(PurchaseBody.SubscriptionType)
 	billersCode := optionalString(PurchaseBody.BillersCode)
 	variationCode := optionalString(PurchaseBody.VariationCode)
 	quantity := optionalString(PurchaseBody.Quantity)
+	log.Printf("Optional fields - Subscription: %s, BillersCode: %s, VariationCode: %s, Quantity: %s",
+		subscriptionType, billersCode, variationCode, quantity)
 
 	// Retrieve user from database
 	user, err := db.GetUserbyId(userId)
 	if err != nil {
+		log.Printf("User retrieval failed for ID %d: %v", userId, err)
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("User not found"))
 		return
 	}
+	log.Printf("User retrieved successfully: %s", user.Fullname)
 
 	// Validate transaction pin
 	match := auth.CheckPasswordHash(transactionPin, user.TransactionPin)
 	if !match {
+		log.Printf("Transaction PIN validation failed for user %d", userId)
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid transaction pin"))
 		return
 	}
+	log.Println("Transaction PIN validated successfully")
 
 	// Check user balance
 	_, err = db.CheckBalance(amount, userId)
 	if err != nil {
+		log.Printf("Balance check failed for user %d: %v", userId, err)
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Insufficient balance: " + err.Error()))
 		return
 	}
+	log.Println("Balance check passed successfully")
 
 	// Call the purchase service model function
 	resp, err := models.PurchaseService(serviceId, amount, reqID, phone, billersCode, variationCode, subscriptionType, quantity)
 	if err != nil {
+		log.Printf("Purchase service failed: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to purchase service: " + err.Error()))
 		return
 	}
-
-	log.Printf("Raw API Response: %s", string(resp))
+	log.Printf("Purchase service API response received: %s", string(resp))
 
 	var response models.ApiResponse
 	err = json.Unmarshal(resp, &response)
 	if err != nil {
+		log.Printf("Response unmarshal failed: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to parse response: " + err.Error()))
 		return
 	}
+	log.Printf("Response unmarshaled successfully. Response Code: %s", response.Code)
 
 	// Assign appropriate image based on service type
 	image := getServiceImage(serviceType)
+	log.Printf("Service image assigned: %s", image)
 
 	// Handle transaction status
 	var transStat string
 	if response.Code != "000" {
 		transStat = "Declined"
+		log.Printf("Transaction declined. Response Code: %s", response.Code)
 		SaveTransaction(image, serviceId, date, time, amount, transStat, username, reqID, serviceType, w)
+		log.Printf("Declined transaction saved with ID: %s", reqID)
 
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(structs.StructureResponse(map[string]string{
@@ -285,21 +307,34 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	}
 
 	transStat = "Approved"
-	db.WalletTrans(amount, userId)
+	log.Printf("Transaction approved. Response Code: %s", response.Code)
+
+	_, err = db.WalletTrans(amount, userId)
+	if err != nil {
+		log.Printf("Wallet transaction failed: %v", err)
+	} else {
+		log.Printf("Wallet transaction successful for amount: %s", amount)
+	}
+
 	SaveTransaction(image, serviceId, date, time, amount, transStat, username, reqID, serviceType, w)
+	log.Printf("Approved transaction saved with ID: %s", reqID)
 
 	// Format response and send to client
 	formattedResp, err := models.FormatResponse(resp, serviceType)
 	if err != nil {
+		log.Printf("Response formatting failed: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to format response: " + err.Error()))
 		return
 	}
+	log.Printf("Response formatted successfully: %+v", formattedResp)
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(structs.StructureResponse(formattedResp, "Purchase successful"))
+	log.Println("Response sent to client successfully")
 
 	if serviceType == "electricity-bill" {
+		log.Println("Sending electricity bill email notification")
 		mail.ElectricityMail(
 			user.Fullname,
 			formattedResp.Amount,
@@ -308,7 +343,10 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 			strconv.FormatFloat(formattedResp.MainTokenUnits, 'f', 2, 64),
 			user.Email,
 		)
+		log.Printf("Electricity bill email sent to: %s", user.Email)
 	}
+
+	log.Printf("PurchaseService handler completed successfully for request ID: %s", reqID)
 }
 
 // Helper functions

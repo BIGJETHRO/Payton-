@@ -22,7 +22,7 @@ type PurchaseBodyRequest struct {
 	VariationCode    string `json:"variation_code,omitempty"`
 	Amount           string `json:"amount" validate:"required,numeric,gt=0"`
 	Phone            string `json:"phone" validate:"required"`
-	RequestID        string `json:"request_id" validate:"required"`
+	RequestID        string `json:"request_id"`
 	Quantity         string `json:"quantity,omitempty" validate:"omitempty,numeric,gt=0"`
 	TransactionPin   string `json:"transaction_pin" validate:"required,len=4"`
 }

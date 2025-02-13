@@ -339,7 +339,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 			user.Fullname,
 			formattedResp.Amount,
 			*billersCode, // Meter Number
-			formattedResp.MainToken,
+			formattedResp.PurchasedCode,
 			strconv.FormatFloat(formattedResp.MainTokenUnits, 'f', 2, 64),
 			user.Email,
 		)

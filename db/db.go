@@ -38,6 +38,7 @@ type User2 struct {
 	PinSet         bool    `json:"-"`
 	UserTag        string  `json:"user_tag"`
 	BankSet        bool    `json:"bank_set"`
+	Locked         bool    `json:"locked"`
 }
 
 type Transaction struct {
@@ -594,6 +595,45 @@ func LoadWallet(email string) (float64, error) {
 	}
 
 	return wallet, nil
+}
+
+// In your db package
+func LockUser(userId int) error {
+
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	query := `UPDATE public.users SET locked = true WHERE id = $1 AND locked = false`
+	result, err := db.Exec(query, userId)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return errors.New("user is already locked or doesn't exist")
+	}
+
+	return nil
+}
+
+func UnlockUser(userId int) error {
+
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	query := `UPDATE public.users SET locked = false WHERE id = $1`
+	_, err = db.Exec(query, userId)
+	return err
 }
 
 func UpdateBalance(email, amount string) error {

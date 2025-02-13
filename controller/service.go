@@ -245,6 +245,28 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Printf("User retrieved successfully: %s", user.Fullname)
 
+	if user.Locked {
+		log.Printf("Transaction rejected - user %d is locked", userId)
+		w.WriteHeader(http.StatusConflict)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Another transaction is in progress"))
+		return
+	}
+
+	// Try to lock the user
+	err = db.LockUser(userId)
+	if err != nil {
+		log.Printf("Failed to lock user %d: %v", userId, err)
+		w.WriteHeader(http.StatusConflict)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to process transaction"))
+		return
+	}
+
+	defer func() {
+		if unlockErr := db.UnlockUser(userId); unlockErr != nil {
+			log.Printf("Failed to unlock user %d: %v", userId, unlockErr)
+		}
+	}()
+
 	// Validate transaction pin
 	match := auth.CheckPasswordHash(transactionPin, user.TransactionPin)
 	if !match {

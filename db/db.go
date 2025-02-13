@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	_ "github.com/lib/pq"
 )
 
@@ -695,48 +697,111 @@ func UpdateWallet(id int, amount string) error {
 }
 
 func IncreaseWallet(id int, amount string) error {
-	db, err1 := Conn()
-	if err1 != nil {
-		return err1
+	log.Printf("Starting IncreaseWallet for user ID: %d, amount: %s", id, amount)
+
+	db, err := Conn()
+	if err != nil {
+		log.Printf("Database connection error: %v", err)
+		return err
 	}
 	defer db.Close()
 
-	// Convert amount string to float64
-	amt, err := strconv.ParseFloat(amount, 64)
+	// Parse amount as decimal to maintain precision
+	amt, err := decimal.NewFromString(amount)
 	if err != nil {
+		log.Printf("Amount conversion error: %v", err)
 		return err
 	}
+	log.Printf("Converted amount: %v", amt)
 
-	// Start a transaction to ensure data consistency
+	// Validate amount is positive
+	if amt.LessThanOrEqual(decimal.Zero) {
+		return errors.New("amount must be positive")
+	}
+
+	// Start a transaction
 	tx, err := db.Begin()
 	if err != nil {
+		log.Printf("Transaction start error: %v", err)
 		return err
 	}
-	defer tx.Rollback() // Rollback if there's an error
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("Recovered from panic: %v", r)
+			tx.Rollback()
+		}
+	}()
 
-	// Get current wallet balance
-	var wallet float64
-	query := "SELECT wallet FROM users WHERE id = $1 FOR UPDATE" // FOR UPDATE to lock the row
-	err = tx.QueryRow(query, id).Scan(&wallet)
+	// Get current wallet balance with row lock
+	var currentWalletStr string
+	query := "SELECT wallet FROM users WHERE id = $1 FOR UPDATE"
+	err = tx.QueryRow(query, id).Scan(&currentWalletStr)
 	if err != nil {
 		if err == sql.ErrNoRows {
+			log.Printf("No user found with ID: %d", id)
+			tx.Rollback()
 			return errors.New("no user found with the provided id")
 		}
+		log.Printf("Error fetching wallet balance: %v", err)
+		tx.Rollback()
 		return err
 	}
 
+	currentWallet, err := decimal.NewFromString(currentWalletStr)
+	if err != nil {
+		log.Printf("Error parsing current wallet amount: %v", err)
+		tx.Rollback()
+		return err
+	}
+	log.Printf("Current wallet balance: %v", currentWallet)
+
 	// Calculate new balance
-	new_balance := wallet + amt
+	newBalance := currentWallet.Add(amt)
+	log.Printf("Calculated new balance: %v = %v + %v", newBalance, currentWallet, amt)
+
+	// Validate against numeric(15,2) constraints
+	maxValue := decimal.NewFromFloat(9999999999999.99)
+	if newBalance.GreaterThan(maxValue) {
+		log.Printf("New balance %v would exceed maximum allowed value", newBalance)
+		tx.Rollback()
+		return errors.New("resulting balance would exceed maximum allowed value")
+	}
 
 	// Update wallet balance
-	query1 := `UPDATE users SET wallet = $1 WHERE id = $2`
-	_, err = tx.Exec(query1, new_balance, id)
+	updateQuery := `UPDATE users SET wallet = $1 WHERE id = $2 RETURNING wallet`
+	var updatedBalanceStr string
+	err = tx.QueryRow(updateQuery, newBalance.String(), id).Scan(&updatedBalanceStr)
 	if err != nil {
+		log.Printf("Update error: %v", err)
+		tx.Rollback()
 		return err
+	}
+
+	updatedBalance, err := decimal.NewFromString(updatedBalanceStr)
+	if err != nil {
+		log.Printf("Error parsing updated balance: %v", err)
+		tx.Rollback()
+		return err
+	}
+	log.Printf("Updated wallet balance in database: %v", updatedBalance)
+
+	// Verify the update
+	if !updatedBalance.Equal(newBalance) {
+		log.Printf("WARNING: Updated balance (%v) doesn't match calculated balance (%v)",
+			updatedBalance, newBalance)
+		tx.Rollback()
+		return errors.New("balance update verification failed")
 	}
 
 	// Commit the transaction
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		log.Printf("Commit error: %v", err)
+		return err
+	}
+
+	log.Printf("Successfully increased wallet balance from %v to %v for user %d",
+		currentWallet, updatedBalance, id)
+	return nil
 }
 
 func WalletTrans(amount string, id int) (string, error) {

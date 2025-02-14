@@ -2,6 +2,7 @@ package db
 
 import (
 	structs "app/struct"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -741,60 +742,119 @@ func UpdateBalance(email, amount string) error {
 func TransferFunds(amount string, senderId, recipientId int) error {
 	db, err := Conn()
 	if err != nil {
-		return err
+		return fmt.Errorf("database connection failed: %v", err)
 	}
 	defer db.Close()
 
-	// Start a transaction to ensure atomic operations
-	tx, err := db.Begin()
+	// Start a transaction with serializable isolation level to prevent race conditions
+	tx, err := db.BeginTx(context.Background(), &sql.TxOptions{
+		Isolation: sql.LevelSerializable,
+	})
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to start transaction: %v", err)
 	}
 	defer tx.Rollback() // Rollback if something goes wrong
 
-	// Query to get the sender's current balance
-	var senderBalance string
-	err = tx.QueryRow(`SELECT wallet FROM users WHERE id = $1`, senderId).Scan(&senderBalance)
-	if err != nil {
-		return fmt.Errorf("sender not found or query failed: %v", err)
-	}
-
-	// Convert sender's balance and amount to float for comparison
-	senderBalanceFloat, err := strconv.ParseFloat(senderBalance, 64)
-	if err != nil {
-		return fmt.Errorf("failed to parse sender's balance: %v", err)
-	}
+	// Convert amount to float early to fail fast if invalid
 	amountFloat, err := strconv.ParseFloat(amount, 64)
 	if err != nil {
-		return fmt.Errorf("failed to parse transfer amount: %v", err)
+		return fmt.Errorf("invalid transfer amount format: %v", err)
 	}
 
-	// Check if the sender has enough balance
-	if senderBalanceFloat < amountFloat {
-		return fmt.Errorf("insufficient balance")
+	if amountFloat <= 0 {
+		return fmt.Errorf("transfer amount must be positive")
 	}
 
-	// Deduct the amount from the sender's wallet
-	_, err = tx.Exec(`UPDATE users SET wallet = wallet - $1 WHERE id = $2`, amount, senderId)
+	// Query to get the sender's current balance with FOR UPDATE to lock the row
+	var senderBalance string
+	err = tx.QueryRow(`
+		SELECT wallet 
+		FROM users 
+		WHERE id = $1 
+		FOR UPDATE`,
+		senderId,
+	).Scan(&senderBalance)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("sender account not found")
+		}
+		return fmt.Errorf("failed to fetch sender balance: %v", err)
+	}
+
+	// Verify recipient exists and lock their row
+	var recipientExists bool
+	err = tx.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 
+			FROM users 
+			WHERE id = $1 
+			FOR UPDATE
+		)`,
+		recipientId,
+	).Scan(&recipientExists)
+	if err != nil {
+		return fmt.Errorf("failed to verify recipient: %v", err)
+	}
+	if !recipientExists {
+		return fmt.Errorf("recipient account not found")
+	}
+
+	// Convert sender's balance to float for comparison
+	senderBalanceFloat, err := strconv.ParseFloat(senderBalance, 64)
+	if err != nil {
+		return fmt.Errorf("invalid sender balance format in database: %v", err)
+	}
+
+	// Calculate new balance and check if it would be negative
+	newBalance := senderBalanceFloat - amountFloat
+	if newBalance < 0 {
+		return fmt.Errorf("insufficient balance: transfer would result in negative balance")
+	}
+
+	// Format new balance to maintain consistent decimal places
+	newBalanceStr := fmt.Sprintf("%.2f", newBalance)
+
+	// Update sender's wallet with exact new balance
+	result, err := tx.Exec(`
+		UPDATE users 
+		SET wallet = $1 
+		WHERE id = $2`,
+		newBalanceStr,
+		senderId,
+	)
 	if err != nil {
 		return fmt.Errorf("failed to update sender's balance: %v", err)
 	}
 
-	// Add the amount to the recipient's wallet
-	_, err = tx.Exec(`UPDATE users SET wallet = wallet + $1 WHERE id = $2`, amount, recipientId)
+	rowsAffected, err := result.RowsAffected()
+	if err != nil || rowsAffected != 1 {
+		return fmt.Errorf("sender update failed: expected 1 row affected, got %d", rowsAffected)
+	}
+
+	// Update recipient's wallet
+	result, err = tx.Exec(`
+		UPDATE users 
+		SET wallet = wallet + $1 
+		WHERE id = $2`,
+		amount,
+		recipientId,
+	)
 	if err != nil {
 		return fmt.Errorf("failed to update recipient's balance: %v", err)
 	}
 
-	// Commit the transaction to persist changes
-	err = tx.Commit()
-	if err != nil {
+	rowsAffected, err = result.RowsAffected()
+	if err != nil || rowsAffected != 1 {
+		return fmt.Errorf("recipient update failed: expected 1 row affected, got %d", rowsAffected)
+	}
+
+	// Commit the transaction
+	if err = tx.Commit(); err != nil {
 		return fmt.Errorf("failed to commit transaction: %v", err)
 	}
 
 	return nil
 }
-
 func UpdateWallet(id int, amount string) error {
 	db, err1 := Conn()
 	if err1 != nil {

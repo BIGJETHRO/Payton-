@@ -46,9 +46,7 @@ func Routes() {
 	//Services Routes
 	protected.HandleFunc("/services/{service-type}/variations/{service-id}", controller.GetServiceVariations).Methods("GET")
 	protected.HandleFunc("/services/{service-type}/verify/{service-id}", middleware.ValidationMiddleware(controller.VerifyService, controller.ServiceRequestBody{})).Methods("POST")
-	protected.HandleFunc("/services/{service-type}/purchase/{service-id}", middleware.ValidationMiddleware(controller.PurchaseService, controller.PurchaseBodyRequest{})).Methods("POST")
 	protected.HandleFunc("/services/{service-type}", controller.GetServices).Methods("GET")
-	protected.HandleFunc("/transfer", middleware.ValidationMiddleware(controller.TransferToUser, controller.TransferBody{})).Methods("POST")
 	protected.HandleFunc("/verify-user/{tag}", controller.FetchUserByTag).Methods("GET")
 
 	//Payment routes
@@ -56,10 +54,19 @@ func Routes() {
 	protected.HandleFunc("/payment/verify", middleware.ValidationMiddleware(controller.VerifyAccountDetails, controller.ValidateBankDetailsRequest{})).Methods("POST")
 	protected.HandleFunc("/payment/create-recipient", middleware.ValidationMiddleware(controller.CreateRecipient, controller.BankDetailsRequest{})).Methods("POST")
 	protected.HandleFunc("/payment/recipients", controller.FetchUserBankDetails).Methods("GET")
-	protected.HandleFunc("/payment/withdraw", middleware.ValidationMiddleware(controller.WithdrawMoney, controller.WithdrawMoneyRequest{})).Methods("POST")
+
+	rateLimited := protected.PathPrefix("/").Subrouter()
+
+	// Add sensitive endpoints that need rate limiting
+	rateLimited.HandleFunc("/services/{service-type}/purchase/{service-id}",
+		middleware.ValidationMiddleware(controller.PurchaseService, controller.PurchaseBodyRequest{})).Methods("POST")
+	rateLimited.HandleFunc("/transfer",
+		middleware.ValidationMiddleware(controller.TransferToUser, controller.TransferBody{})).Methods("POST")
+	rateLimited.HandleFunc("/payment/withdraw", middleware.ValidationMiddleware(controller.WithdrawMoney, controller.WithdrawMoneyRequest{})).Methods("POST")
 
 	// Apply the middleware to all protected routes
 	protected.Use(middleware.AuthMiddleware)
+	rateLimited.Use(middleware.RateLimitMiddleware)
 
 	webhook := r.PathPrefix("/webhook").Subrouter()
 	webhook.HandleFunc("/paystack", controller.HandlePaystackWebhook)

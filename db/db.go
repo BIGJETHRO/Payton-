@@ -600,30 +600,42 @@ func LoadWallet(email string) (float64, error) {
 
 // In your db package
 func LockUser(userId int) error {
-
 	db, err := Conn()
 	if err != nil {
+		log.Printf("Database connection failed: %v", err)
 		return err
 	}
 	defer db.Close()
-	query := `UPDATE public.users SET locked = true WHERE id = $1 AND locked = false`
+
+	// Test the connection with a simple query
+	err = db.Ping()
+	if err != nil {
+		log.Printf("Database ping failed: %v", err)
+		return err
+	}
+	log.Printf("Database connection successful for user lock operation (userId: %d)", userId)
+
+	query := `UPDATE users SET locked = true WHERE id = $1 AND locked = false`
 	result, err := db.Exec(query, userId)
 	if err != nil {
+		log.Printf("Lock query failed: %v", err)
 		return err
 	}
 
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
+		log.Printf("Error getting rows affected: %v", err)
 		return err
 	}
 
 	if rowsAffected == 0 {
+		log.Printf("No rows updated for userId %d - user might be already locked or doesn't exist", userId)
 		return errors.New("user is already locked or doesn't exist")
 	}
 
+	log.Printf("Successfully locked user %d", userId)
 	return nil
 }
-
 func UnlockUser(userId int) error {
 
 	db, err := Conn()
@@ -632,7 +644,7 @@ func UnlockUser(userId int) error {
 	}
 	defer db.Close()
 
-	query := `UPDATE public.users SET locked = false WHERE id = $1`
+	query := `UPDATE users SET locked = false WHERE id = $1`
 	_, err = db.Exec(query, userId)
 	return err
 }

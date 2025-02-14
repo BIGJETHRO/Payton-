@@ -578,6 +578,95 @@ func CheckBalance(amount string, id int) (string, error) {
 	return "okay", nil
 }
 
+// DeductUpfront attempts to deduct the amount from user's wallet and returns error if insufficient funds
+func DeductUpfront(amount string, userId int) error {
+	db, err := Conn()
+	if err != nil {
+		return fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	// Start transaction
+	tx, err := db.BeginTx(context.Background(), &sql.TxOptions{
+		Isolation: sql.LevelSerializable,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to start transaction: %v", err)
+	}
+	defer tx.Rollback()
+
+	// Deduct balance in single query
+	result, err := tx.Exec(`
+        UPDATE users 
+        SET wallet = wallet - $1::numeric(15,2)
+        WHERE id = $2 
+            AND wallet >= $1::numeric(15,2)`,
+		amount, userId,
+	)
+	if err != nil {
+		return fmt.Errorf("deduction failed: %v", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("error checking affected rows: %v", err)
+	}
+
+	if rowsAffected == 0 {
+		return fmt.Errorf("insufficient balance")
+	}
+
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %v", err)
+	}
+
+	return nil
+}
+
+// RefundBalance returns the deducted amount back to user's wallet
+func RefundBalance(amount string, userId int) error {
+	db, err := Conn()
+	if err != nil {
+		return fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	// Start transaction
+	tx, err := db.BeginTx(context.Background(), &sql.TxOptions{
+		Isolation: sql.LevelSerializable,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to start transaction: %v", err)
+	}
+	defer tx.Rollback()
+
+	// Add balance back in single query
+	result, err := tx.Exec(`
+        UPDATE users 
+        SET wallet = wallet + $1::numeric(15,2)
+        WHERE id = $2`,
+		amount, userId,
+	)
+	if err != nil {
+		return fmt.Errorf("refund failed: %v", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("error checking affected rows: %v", err)
+	}
+
+	if rowsAffected == 0 {
+		return fmt.Errorf("user not found")
+	}
+
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %v", err)
+	}
+
+	return nil
+}
+
 func LoadWallet(email string) (float64, error) {
 	db, err := Conn()
 	if err != nil {
@@ -750,6 +839,7 @@ func UpdateBalance(email, amount string) error {
 		currentWallet, updatedBalance, email)
 	return nil
 }
+
 func TransferFunds(amount string, senderId, recipientId int) error {
 	db, err := Conn()
 	if err != nil {

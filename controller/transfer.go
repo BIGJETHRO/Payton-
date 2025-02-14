@@ -32,6 +32,7 @@ func (t *TransferBody) Validate() error {
 	}
 	return nil
 }
+
 func TransferToUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 

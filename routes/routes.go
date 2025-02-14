@@ -20,19 +20,19 @@ func Routes() {
 	port := "2020"
 
 	// Public routes that do not require authentication
-	public := r.PathPrefix("/").Subrouter()
+	public := r.PathPrefix("/v2").Subrouter()
 
 	public.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, "Successfully running")
 	}).Methods("GET")
 	public.HandleFunc("/auth/user/signup", middleware.ValidationMiddleware(auth.RegisterUser, auth.SignUpRequest{})).Methods("POST")
-	public.HandleFunc("/auth/user/signin", middleware.ValidationMiddleware(auth.LoginUser, auth.LoginRequest{})).Methods("POST")
 	public.HandleFunc("/auth/user/verifyotp", auth.VerifyOtp).Methods("POST")
 	public.HandleFunc("/auth/user/reset-password", middleware.ValidationMiddleware(auth.RequestPasswordReset, auth.ResetMail{})).Methods("POST")
 	public.HandleFunc("/auth/user/set-password", middleware.ValidationMiddleware(auth.SetPassword, auth.ResetPasswordBody{})).Methods("POST")
+	public.HandleFunc("/auth/user/signin", middleware.ValidationMiddleware(auth.LoginUser, auth.LoginRequest{})).Methods("POST")
 
 	// Protected routes that require authentication
-	protected := r.PathPrefix("/").Subrouter()
+	protected := r.PathPrefix("/v2").Subrouter()
 	protected.HandleFunc("/auth/user/transaction-pin", middleware.ValidationMiddleware(auth.CreateTransactionPin, auth.TransactionPinBody{})).Methods("POST")
 	protected.HandleFunc("/auth/user/transaction-pin/update", middleware.ValidationMiddleware(auth.UpdateTransactionPin, auth.UpdateTransactionPinBody{})).Methods("POST")
 	protected.HandleFunc("/auth/token", controller.Auth).Methods("POST")

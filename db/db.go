@@ -750,8 +750,97 @@ func UpdateBalance(email, amount string) error {
 		currentWallet, updatedBalance, email)
 	return nil
 }
-
 func TransferFunds(amount string, senderId, recipientId int) error {
+	db, err := Conn()
+	if err != nil {
+		return fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	// Start a transaction with serializable isolation level to prevent race conditions
+	tx, err := db.BeginTx(context.Background(), &sql.TxOptions{
+		Isolation: sql.LevelSerializable,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to start transaction: %v", err)
+	}
+	defer tx.Rollback() // Rollback if something goes wrong
+
+	// Convert amount to float early to fail fast if invalid
+	amountFloat, err := strconv.ParseFloat(amount, 64)
+	if err != nil {
+		return fmt.Errorf("invalid transfer amount format: %v", err)
+	}
+
+	if amountFloat <= 0 {
+		return fmt.Errorf("transfer amount must be positive")
+	}
+
+	// Single query to verify both accounts exist, check balance, and perform the transfer
+	result, err := tx.Exec(`
+		WITH transfer AS (
+			UPDATE users 
+			SET wallet = wallet - $1::numeric(15,2)
+			WHERE id = $2 
+				AND EXISTS (SELECT 1 FROM users WHERE id = $3)  -- Verify recipient exists
+				AND wallet >= $1::numeric(15,2)                 -- Check sufficient balance
+			RETURNING id
+		)
+		UPDATE users 
+		SET wallet = wallet + $1::numeric(15,2)
+		WHERE id = $3 
+			AND EXISTS (SELECT 1 FROM transfer)
+	`, amount, senderId, recipientId)
+
+	if err != nil {
+		return fmt.Errorf("transfer failed: %v", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("error checking affected rows: %v", err)
+	}
+
+	if rowsAffected == 0 {
+		// Determine the specific reason for failure
+		var senderExists, recipientExists bool
+		var senderBalance float64
+
+		err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)", senderId).Scan(&senderExists)
+		if err != nil {
+			return fmt.Errorf("error verifying sender: %v", err)
+		}
+
+		err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)", recipientId).Scan(&recipientExists)
+		if err != nil {
+			return fmt.Errorf("error verifying recipient: %v", err)
+		}
+
+		if !senderExists {
+			return fmt.Errorf("sender account not found")
+		}
+		if !recipientExists {
+			return fmt.Errorf("recipient account not found")
+		}
+
+		// If both accounts exist, it must be insufficient funds
+		err = tx.QueryRow("SELECT wallet FROM users WHERE id = $1", senderId).Scan(&senderBalance)
+		if err != nil {
+			return fmt.Errorf("error checking sender balance: %v", err)
+		}
+
+		return fmt.Errorf("insufficient balance: current balance %.2f, attempted transfer %s", senderBalance, amount)
+	}
+
+	// Commit the transaction
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %v", err)
+	}
+
+	return nil
+}
+
+func TransferFundsV2(amount string, senderId, recipientId int) error {
 	db, err := Conn()
 	if err != nil {
 		return fmt.Errorf("database connection failed: %v", err)

@@ -10,7 +10,7 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 make: *** No rule to make target `all'.  Stop.
 
 
-# Make data base, printed on Thu Feb 13 21:03:08 2025
+# Make data base, printed on Fri Feb 14 12:35:44 2025
 
 # Variables
 
@@ -73,7 +73,7 @@ HOME = /Users/APPLE
 # default
 MAKEFILEPATH := /Applications/Xcode.app/Contents/Developer/Makefiles
 # environment
-VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Code/CachedData/e249dada235c2083c83813bd65b7f4707fb97b76
+VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Code/CachedData/e54c774e0add60467559eb0d1e229c6452cf8447
 # environment
 LOGNAME = APPLE
 # environment
@@ -127,7 +127,7 @@ MFLAGS = -Rrqp
 # environment
 NVM_DIR = /Users/APPLE/.nvm
 # environment
-XPC_SERVICE_NAME = application.com.microsoft.VSCode.29188064.29188070
+XPC_SERVICE_NAME = application.com.microsoft.VSCode.29298536.29298542
 # automatic
 +D = $(patsubst %/,%,$(dir $+))
 # environment
@@ -139,6 +139,7 @@ __CF_USER_TEXT_ENCODING = 0x1F5:0x0:0x0
 # environment
 COMMAND_MODE = unix2003
 # default
+ 
 MAKEFILES := 
 # automatic
 <F = $(notdir $<)
@@ -155,7 +156,7 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 45876
+VSCODE_PID = 23784
 # variable set hash-table stats:
 # Load=71/1024=7%, Rehash=0, Collisions=1/92=1%
 
@@ -239,6 +240,6 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Thu Feb 13 21:03:08 2025
+# Finished Make data base on Fri Feb 14 12:35:44 2025
 
  

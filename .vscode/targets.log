@@ -6,11 +6,8 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 # PARTICULAR PURPOSE.
 
 # This program built for i386-apple-darwin11.3.0
- 
-make: *** No rule to make target `all'.  Stop.
 
-
-# Make data base, printed on Fri Feb 14 12:35:44 2025
+# Make data base, printed on Mon Feb 24 01:00:38 2025
 
 # Variables
 
@@ -57,7 +54,7 @@ ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.9W8Y9IYdqG/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.xKItTx69Jn/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
@@ -139,7 +136,6 @@ __CF_USER_TEXT_ENCODING = 0x1F5:0x0:0x0
 # environment
 COMMAND_MODE = unix2003
 # default
- 
 MAKEFILES := 
 # automatic
 <F = $(notdir $<)
@@ -156,7 +152,7 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 23784
+VSCODE_PID = 74823
 # variable set hash-table stats:
 # Load=71/1024=7%, Rehash=0, Collisions=1/92=1%
 
@@ -166,7 +162,7 @@ VSCODE_PID = 23784
 
 # Directories
 
-# . (device 16777220, inode 12825612): 25 files, no impossibilities.
+# . (device 16777221, inode 12825612): 25 files, no impossibilities.
 
 # 25 files, no impossibilities in 1 directories.
 
@@ -240,6 +236,8 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Fri Feb 14 12:35:44 2025
+# Finished Make data base on Mon Feb 24 01:00:38 2025
 
  
+make: *** No rule to make target `all'.  Stop.
+

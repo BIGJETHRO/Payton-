@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"strconv"
 	"time"
 )
 
@@ -110,25 +111,25 @@ type ApiResponse struct {
 
 	Content struct {
 		Transactions struct {
-			Status              string      `json:"status,omitempty"`
-			ProductName         string      `json:"product_name,omitempty"`
-			UniqueElement       string      `json:"unique_element,omitempty"`
-			UnitPrice           string      `json:"unit_price,omitempty"`
-			Quantity            int         `json:"quantity,omitempty"`
-			ServiceVerification interface{} `json:"service_verification,omitempty"`
-			Channel             string      `json:"channel,omitempty"`
-			Commission          float64     `json:"commission,omitempty"`
-			TotalAmount         float64     `json:"total_amount,omitempty"`
-			Discount            interface{} `json:"discount,omitempty"`
-			Type                string      `json:"type,omitempty"`
-			Email               string      `json:"email,omitempty"`
-			Phone               string      `json:"phone"`
-			Name                interface{} `json:"name,omitempty"`
-			ConvinienceFee      float64     `json:"convinience_fee,omitempty"`
-			Amount              string      `json:"amount,omitempty"`
-			Platform            string      `json:"platform,omitempty"`
-			Method              string      `json:"method,omitempty"`
-			TransactionID       string      `json:"transactionId,omitempty"`
+			Status              string         `json:"status,omitempty"`
+			ProductName         string         `json:"product_name,omitempty"`
+			UniqueElement       string         `json:"unique_element,omitempty"`
+			UnitPrice           string         `json:"unit_price,omitempty"`
+			Quantity            int            `json:"quantity,omitempty"`
+			ServiceVerification interface{}    `json:"service_verification,omitempty"`
+			Channel             string         `json:"channel,omitempty"`
+			Commission          float64        `json:"commission,omitempty"`
+			TotalAmount         float64        `json:"total_amount,omitempty"`
+			Discount            interface{}    `json:"discount,omitempty"`
+			Type                string         `json:"type,omitempty"`
+			Email               string         `json:"email,omitempty"`
+			Phone               string         `json:"phone"`
+			Name                interface{}    `json:"name,omitempty"`
+			ConvinienceFee      FlexibleAmount `json:"convinience_fee,omitempty"`
+			Amount              string         `json:"amount,omitempty"`
+			Platform            string         `json:"platform,omitempty"`
+			Method              string         `json:"method,omitempty"`
+			TransactionID       string         `json:"transactionId,omitempty"`
 
 			// Cable TV specific fields
 			CustomerID *int   `json:"customer_id,omitempty"`
@@ -157,6 +158,17 @@ func FormatResponse(apiResp []byte, serviceType string) (*Transaction, error) {
 		}
 	}
 
+	// Convert ConvinienceFee from FlexibleAmount to float64
+	var convinienceFee float64 = 0.0 // Default to 0.0 if empty
+	if response.Content.Transactions.ConvinienceFee != "" {
+		parsedFee, err := strconv.ParseFloat(string(response.Content.Transactions.ConvinienceFee), 64)
+		if err == nil {
+			convinienceFee = parsedFee
+		} else {
+			log.Println("Error parsing ConvinienceFee:", err)
+		}
+	}
+
 	// Create base transaction with common fields
 	transaction := &Transaction{
 		Amount:          response.Content.Transactions.Amount,
@@ -176,7 +188,7 @@ func FormatResponse(apiResp []byte, serviceType string) (*Transaction, error) {
 		Method:          response.Content.Transactions.Method,
 		UnitPrice:       response.Content.Transactions.UnitPrice,
 		Quantity:        response.Content.Transactions.Quantity,
-		ConvinienceFee:  response.Content.Transactions.ConvinienceFee,
+		ConvinienceFee:  convinienceFee,
 	}
 
 	// Add service-specific fields based on service type

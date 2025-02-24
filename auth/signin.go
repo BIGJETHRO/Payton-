@@ -37,6 +37,12 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !user.Verified {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("User is not verified"))
+		return
+	}
+
 	var bank interface{}
 	bankDetails, err := db.GetUserBankDetails(user.ID)
 	if err != nil {

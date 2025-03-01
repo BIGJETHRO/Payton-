@@ -7,10 +7,8 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 
 # This program built for i386-apple-darwin11.3.0
  
-make: *** No rule to make target `all'.  Stop.
 
-
-# Make data base, printed on Fri Feb 28 23:57:32 2025
+# Make data base, printed on Sat Mar  1 10:49:23 2025
 
 # Variables
 
@@ -32,7 +30,6 @@ NVM_INC = /Users/APPLE/.nvm/versions/node/v20.17.0/include/node
 CURDIR := /Users/APPLE/Desktop/Ehiiz Code/paytonapi-main
 # makefile
 SHELL = /bin/sh
- 
 # environment
 VSCODE_NLS_CONFIG = {"userLocale":"en-us","osLocale":"en-us","resolvedLanguage":"en","defaultMessagesFile":"/Applications/Visual Studio Code.app/Contents/Resources/app/out/nls.messages.json","locale":"en-us","availableLanguages":{}}
 # environment
@@ -58,7 +55,7 @@ ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.hlxnU1TKhg/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.qgfZltsaBC/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
@@ -156,7 +153,7 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 93296
+VSCODE_PID = 1589
 # variable set hash-table stats:
 # Load=71/1024=7%, Rehash=0, Collisions=1/92=1%
 
@@ -166,9 +163,9 @@ VSCODE_PID = 93296
 
 # Directories
 
-# . (device 16777221, inode 12825612): 25 files, no impossibilities.
+# . (device 16777220, inode 12825612): 27 files, no impossibilities.
 
-# 25 files, no impossibilities in 1 directories.
+# 27 files, no impossibilities in 1 directories.
 
 # Implicit Rules
 
@@ -184,7 +181,6 @@ all:
 #  File has not been updated.
 # variable set hash-table stats:
 # Load=0/32=0%, Rehash=0, Collisions=0/0=0%
- 
 
 # Not a target:
 .SUFFIXES:
@@ -241,6 +237,8 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Fri Feb 28 23:57:32 2025
+# Finished Make data base on Sat Mar  1 10:49:23 2025
 
  
+make: *** No rule to make target `all'.  Stop.
+

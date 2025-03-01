@@ -2,8 +2,10 @@ package notification
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 
 	firebase "firebase.google.com/go"
@@ -17,18 +19,23 @@ type FCMClient struct {
 }
 
 // NewFCMClient creates a new Firebase Cloud Messaging client
-func NewFCMClient() (*FCMClient, error) {
-	var FirebaseAuth = os.Getenv("FIREBASE_AUTH")
 
-	if FirebaseAuth == "" {
-		return nil, fmt.Errorf("FIREBASE_AUTH environment variable is not set")
+func NewFCMClient() (*FCMClient, error) {
+	var firebaseAuthBase64 = os.Getenv("FIREBASE_AUTH_BASE64")
+	if firebaseAuthBase64 == "" {
+		return nil, fmt.Errorf("FIREBASE_AUTH_BASE64 environment variable is not set")
+	}
+
+	// Decode the base64 string to bytes
+	firebaseAuthBytes, err := base64.StdEncoding.DecodeString(firebaseAuthBase64)
+	if err != nil {
+		return nil, fmt.Errorf("error decoding base64 FIREBASE_AUTH_BASE64: %v", err)
 	}
 
 	var credentialsJSON map[string]interface{}
-
-	// Parse the JSON string from environment variable
-	if err := json.Unmarshal([]byte(FirebaseAuth), &credentialsJSON); err != nil {
-		return nil, fmt.Errorf("error parsing FIREBASE_AUTH JSON: %v", err)
+	// Parse the decoded JSON
+	if err := json.Unmarshal(firebaseAuthBytes, &credentialsJSON); err != nil {
+		return nil, fmt.Errorf("error parsing Firebase credentials JSON: %v", err)
 	}
 
 	// Check for project_id
@@ -42,14 +49,10 @@ func NewFCMClient() (*FCMClient, error) {
 		ProjectID: projectID,
 	}
 
-	// Convert back to JSON bytes
-	credentialsBytes, err := json.Marshal(credentialsJSON)
-	if err != nil {
-		return nil, fmt.Errorf("error encoding Firebase credentials: %v", err)
-	}
+	// Use the decoded credentials bytes directly
+	opt := option.WithCredentialsJSON(firebaseAuthBytes)
 
 	// Create the app with the credentials and config
-	opt := option.WithCredentialsJSON(credentialsBytes) // Using WithCredentialsJSON instead of WithCredentialsFile
 	app, err := firebase.NewApp(context.Background(), config, opt)
 	if err != nil {
 		return nil, fmt.Errorf("error initializing app: %v", err)
@@ -74,31 +77,30 @@ func (f *FCMClient) SendNotification(token string, title, body string, data map[
 		Token: token,
 	}
 
+	// Log the message being sent
+	messageJSON, _ := json.Marshal(message)
+	log.Printf("Attempting to send FCM notification: %s", string(messageJSON))
+	log.Printf("Token length: %d, Token preview: %s...", len(token), token[:min(20, len(token))])
+
 	// Send the message
 	res, err := f.client.Send(context.Background(), message)
 	if err != nil {
+		log.Printf("FCM send error: %v", err)
 		return "", fmt.Errorf("error sending message: %v", err)
 	}
+
+	// Log successful response
+	log.Printf("FCM notification sent successfully, message ID: %s", res)
 
 	return res, nil // res is the message ID
 }
 
-func (f *FCMClient) Pushotification(token string, title, body string, data map[string]string) (string, error) {
-	message := &messaging.Message{
-		Notification: &messaging.Notification{
-			Title: title,
-			Body:  body,
-		},
-		Data:  data,
-		Token: token,
+// Helper function to prevent index out of range errors
+func min(a, b int) int {
+	if a < b {
+		return a
 	}
-
-	res, err := f.client.Send(context.Background(), message)
-	if err != nil {
-		return "", fmt.Errorf("error sending message: %v", err)
-	}
-	return res, nil // res is the message ID
-
+	return b
 }
 
 // SendMulticastNotification sends a notification to multiple device tokens

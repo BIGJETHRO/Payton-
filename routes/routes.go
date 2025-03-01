@@ -62,7 +62,7 @@ func Routes() {
 		middleware.ValidationMiddleware(controller.PurchaseService, controller.PurchaseBodyRequest{})).Methods("POST")
 	rateLimited.HandleFunc("/transfer",
 		middleware.ValidationMiddleware(controller.TransferToUser, controller.TransferBody{})).Methods("POST")
-	rateLimited.HandleFunc("/payment/withdraw", middleware.ValidationMiddleware(controller.WithdrawMoney, controller.WithdrawMoneyRequest{})).Methods("POST")
+	// rateLimited.HandleFunc("/payment/withdraw", middleware.ValidationMiddleware(controller.WithdrawMoney, controller.WithdrawMoneyRequest{})).Methods("POST")
 
 	// Apply the middleware to all protected routes
 	protected.Use(middleware.AuthMiddleware)

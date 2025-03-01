@@ -25,6 +25,7 @@ var (
 	Secret             string
 	PaystackSecretKey  string
 	Environment        string
+	FirebaseAuth       string
 )
 
 func LoadConfig() error {
@@ -49,6 +50,7 @@ func LoadConfig() error {
 	API = os.Getenv("VTU_APIV1")
 	Public = os.Getenv("VTU_PUBLIC")
 	Secret = os.Getenv("VTU_SECRET")
+	FirebaseAuth = os.Getenv("FIREBASE_AUTH")
 
 	// Validate critical environment variables
 	requiredEnvVars := map[string]string{

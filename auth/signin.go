@@ -3,6 +3,7 @@ package auth
 import (
 	"app/db"
 	"app/helper"
+
 	structs "app/struct"
 	"encoding/json"
 	"net/http"
@@ -26,6 +27,7 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer r.Body.Close()
+
 	// ESCAPE STRINGS FROM PASSWORD AND EMAIL
 	data.Email = helper.FormatAndEscape(data.Email)
 	data.Password = helper.FormatAndEscape(data.Password)

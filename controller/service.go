@@ -177,7 +177,7 @@ func VerifyService(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(structs.StructureResponse(content, "Service verified successfully"))
 }
 
-func PurchaseService(w http.ResponseWriter, r *http.Request) {
+func PurchaseServiceV3(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	log.Println("Starting PurchaseService handler")
 
@@ -319,7 +319,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 		// Send failure notification
 		if fcmClient != nil {
 			title := "Transaction Failed"
-			body := fmt.Sprintf("Your purchase of %s to %s failed. %s", amount, phone, date+" "+time)
+			body := fmt.Sprintf("Your purchase of NGN %s - %s to %s failed. %s", amount, serviceType, phone, date+" "+time)
 
 			messageID, notifyErr := fcmClient.SendNotification(
 				deviceID,
@@ -356,7 +356,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 		// Send failure notification for parse error
 		if fcmClient != nil {
 			title := "Transaction Failed"
-			body := fmt.Sprintf("Your purchase of %s to %s failed. %s", amount, phone, date+" "+time)
+			body := fmt.Sprintf("Your purchase of NGN %s - %s to %s failed. %s", amount, serviceType, phone, date+" "+time)
 
 			messageID, notifyErr := fcmClient.SendNotification(
 				deviceID,
@@ -399,7 +399,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 		// Send declined transaction notification
 		if fcmClient != nil {
 			title := "Transaction Declined"
-			body := fmt.Sprintf("Your purchase of %s to %s was declined. %s", amount, phone, date+" "+time)
+			body := fmt.Sprintf("Your purchase of NGN %s - %s to %s was declined. %s", amount, serviceType, phone, date+" "+time)
 
 			messageID, notifyErr := fcmClient.SendNotification(
 				deviceID,
@@ -445,7 +445,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	// Send success notification
 	if fcmClient != nil {
 		title := "Transaction Successful"
-		body := fmt.Sprintf("Your purchase of %s to %s was successful. %s", amount, phone, date+" "+time)
+		body := fmt.Sprintf("Your purchase of %s - %s to %s was successful. %s", amount, serviceType, phone, date+" "+time)
 
 		messageID, notifyErr := fcmClient.SendNotification(
 			deviceID,
@@ -682,7 +682,7 @@ func PurchaseServicev2(w http.ResponseWriter, r *http.Request) {
 	log.Printf("PurchaseService handler completed successfully for request ID: %s", reqID)
 }
 
-func PurchaseServiceV3(w http.ResponseWriter, r *http.Request) {
+func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	log.Println("Starting PurchaseService handler")
 
@@ -709,33 +709,27 @@ func PurchaseServiceV3(w http.ResponseWriter, r *http.Request) {
 	serviceId := params["service-id"]
 	serviceType := params["service-type"]
 	log.Printf("Service details - ID: %s, Type: %s", serviceId, serviceType)
+
+	// Get deviceID from header - now optional
 	deviceID := r.Header.Get("deviceId")
-	fcmClient, err := notification.NewFCMClient()
-	if err != nil {
-		log.Fatalf("Failed to create FCM client: %v", err)
-	}
-
-	messageID, err := fcmClient.SendNotification(
-		deviceID,
-		"Notification Title",
-		"This is the notification body",
-		map[string]string{
-			"key1": "value1",
-			"key2": "value2",
-		},
-	)
-
-	if err != nil {
-		log.Printf("Error sending notification: %v", err)
+	shouldSendNotification := deviceID != ""
+	if deviceID != "" {
+		log.Println("Received request with deviceId:", deviceID)
 	} else {
-		log.Printf("Successfully sent notification with ID: %s", messageID)
+		log.Println("No deviceId provided, notifications will be skipped")
 	}
-	if deviceID == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Missing deviceId in headers"))
-		return
+
+	// Initialize FCM client for notifications only if needed
+	var fcmClient *notification.FCMClient
+	if shouldSendNotification {
+		var err error
+		fcmClient, err = notification.NewFCMClient()
+		if err != nil {
+			log.Printf("Failed to create FCM client: %v", err)
+			// Continue processing even if notification client fails
+			shouldSendNotification = false
+		}
 	}
-	log.Println("Received request with deviceId:", deviceID)
 
 	var PurchaseBody PurchaseBodyRequest
 
@@ -832,6 +826,34 @@ func PurchaseServiceV3(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Purchase service failed: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to purchase service: " + err.Error()))
+
+		// Send failure notification only if device ID was provided
+		if shouldSendNotification && fcmClient != nil {
+			title := "Transaction Failed"
+			body := fmt.Sprintf("Your purchase of NGN %s - %s to %s failed. %s", amount, serviceType, phone, date+" "+time)
+
+			messageID, notifyErr := fcmClient.SendNotification(
+				deviceID,
+				title,
+				body,
+				map[string]string{
+					"serviceType": serviceType,
+					"serviceId":   serviceId,
+					"amount":      amount,
+					"recipient":   phone,
+					"status":      "failed",
+					"date":        date,
+					"time":        time,
+				},
+			)
+
+			if notifyErr != nil {
+				log.Printf("Error sending failure notification: %v", notifyErr)
+			} else {
+				log.Printf("Successfully sent failure notification with ID: %s", messageID)
+			}
+		}
+
 		return
 	}
 
@@ -841,6 +863,34 @@ func PurchaseServiceV3(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Response unmarshal failed: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to parse response: " + err.Error()))
+
+		// Send failure notification for parse error only if device ID was provided
+		if shouldSendNotification && fcmClient != nil {
+			title := "Transaction Failed"
+			body := fmt.Sprintf("Your purchase of NGN %s - %s to %s failed. %s", amount, serviceType, phone, date+" "+time)
+
+			messageID, notifyErr := fcmClient.SendNotification(
+				deviceID,
+				title,
+				body,
+				map[string]string{
+					"serviceType": serviceType,
+					"serviceId":   serviceId,
+					"amount":      amount,
+					"recipient":   phone,
+					"status":      "failed",
+					"date":        date,
+					"time":        time,
+				},
+			)
+
+			if notifyErr != nil {
+				log.Printf("Error sending parse failure notification: %v", notifyErr)
+			} else {
+				log.Printf("Successfully sent parse failure notification with ID: %s", messageID)
+			}
+		}
+
 		return
 	}
 
@@ -856,6 +906,35 @@ func PurchaseServiceV3(w http.ResponseWriter, r *http.Request) {
 			"status":  transStat,
 			"service": serviceId,
 		}, "Transaction declined"))
+
+		// Send declined transaction notification only if device ID was provided
+		if shouldSendNotification && fcmClient != nil {
+			title := "Transaction Declined"
+			body := fmt.Sprintf("Your purchase of NGN %s - %s to %s was declined. %s", amount, serviceType, phone, date+" "+time)
+
+			messageID, notifyErr := fcmClient.SendNotification(
+				deviceID,
+				title,
+				body,
+				map[string]string{
+					"serviceType":  serviceType,
+					"serviceId":    serviceId,
+					"amount":       amount,
+					"recipient":    phone,
+					"status":       "declined",
+					"responseCode": response.Code,
+					"date":         date,
+					"time":         time,
+				},
+			)
+
+			if notifyErr != nil {
+				log.Printf("Error sending declined notification: %v", notifyErr)
+			} else {
+				log.Printf("Successfully sent declined notification with ID: %s", messageID)
+			}
+		}
+
 		return
 	}
 
@@ -872,6 +951,33 @@ func PurchaseServiceV3(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to format response: " + err.Error()))
 		return
+	}
+
+	// Send success notification only if device ID was provided
+	if shouldSendNotification && fcmClient != nil {
+		title := "Transaction Successful"
+		body := fmt.Sprintf("Your purchase of %s - %s to %s was successful. %s", amount, serviceType, phone, date+" "+time)
+
+		messageID, notifyErr := fcmClient.SendNotification(
+			deviceID,
+			title,
+			body,
+			map[string]string{
+				"serviceType": serviceType,
+				"serviceId":   serviceId,
+				"amount":      amount,
+				"recipient":   phone,
+				"status":      "approved",
+				"date":        date,
+				"time":        time,
+			},
+		)
+
+		if notifyErr != nil {
+			log.Printf("Error sending success notification: %v", notifyErr)
+		} else {
+			log.Printf("Successfully sent success notification with ID: %s", messageID)
+		}
 	}
 
 	w.WriteHeader(http.StatusOK)

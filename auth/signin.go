@@ -3,6 +3,7 @@ package auth
 import (
 	"app/db"
 	"app/helper"
+	"log"
 
 	structs "app/struct"
 	"encoding/json"
@@ -63,6 +64,22 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 
 	match := CheckPasswordHash(data.Password, user.Password)
 	if match {
+		// Check for deviceId in the headers
+		deviceID := r.Header.Get("deviceId")
+
+		// If deviceId is present, try to update it in the database
+		if deviceID != "" {
+			log.Println("Received request with deviceId:", deviceID)
+			err := db.UpdateUserDeviceID(user.Email, deviceID)
+			if err != nil {
+				// Only log the error, don't interrupt the authentication process
+				log.Println("Error updating user token with deviceId:", deviceID, "Error:", err)
+			}
+		} else {
+			// Just log that no deviceId was provided, but continue the login process
+			log.Println("No deviceId provided in request headers for user:", user.Email)
+		}
+
 		strUserId := strconv.Itoa(user.ID)
 		token, err := CreateToken(strUserId)
 		if err != nil {

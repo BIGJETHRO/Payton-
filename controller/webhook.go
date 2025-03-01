@@ -5,10 +5,12 @@ import (
 	"app/helper"
 	"app/mail"
 	"app/models"
+	"app/notification"
 	"crypto/hmac"
 	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -240,14 +242,44 @@ func handleFundingSuccessful(data ChargeWebhook) {
 			data.Customer.Email, err)
 		return
 	}
-	
+
 	// Divide amount by 100 before converting to string
 	amountStr := strconv.FormatInt(data.Amount/100, 10)
-	
+
 	date := helper.GetDate()
 	time := helper.GetTime()
 	SaveTransactionv2("assets/images/transfer.svg", "Funding", date, time, amountStr, "Approved", strconv.Itoa(user.ID), data.Reference, "Funding")
-	
+
+	// Initialize FCM client for notifications
+	fcmClient, err := notification.NewFCMClient()
+	if err != nil {
+		log.Printf("Failed to create FCM client: %v", err)
+		// Continue processing even if notification client fails
+	}
+
+	if fcmClient != nil && user.DeviceId != nil {
+		title := "Funding Successful"
+		body := fmt.Sprintf("Successfully credited your account NGN %s", amountStr)
+
+		messageID, notifyErr := fcmClient.SendNotification(
+			*user.DeviceId,
+			title,
+			body,
+			map[string]string{
+				"serviceType": "Funding",
+				"amount":      amountStr,
+				"recipient":   user.Fullname,
+				"status":      "Successful",
+			},
+		)
+
+		if notifyErr != nil {
+			log.Printf("Error sending failure notification: %v", notifyErr)
+		} else {
+			log.Printf("Successfully sent failure notification with ID: %s", messageID)
+		}
+	}
+
 	log.Printf("INFO: Sending transaction email to customer: %s", data.Customer.Email)
 	mail.FundingMail(
 		data.Customer.FirstName,
@@ -257,7 +289,7 @@ func handleFundingSuccessful(data ChargeWebhook) {
 		data.Customer.Email,
 	)
 	log.Printf("INFO: Successfully processed funding for customer: %s", data.Customer.Email)
-	
+
 }
 
 func handleTransferSuccess(data TransferWebhook) {
@@ -309,6 +341,36 @@ func handleTransferFailed(data TransferWebhook) {
 		log.Printf("ERROR: Failed to increase wallet balance for user %d: %v",
 			response.ID, err)
 		return
+	}
+
+	// Initialize FCM client for notifications
+	fcmClient, err := notification.NewFCMClient()
+	if err != nil {
+		log.Printf("Failed to create FCM client: %v", err)
+		// Continue processing even if notification client fails
+	}
+
+	if fcmClient != nil && response.DeviceId != nil {
+		title := "Withdrawal Failed"
+		body := fmt.Sprintf("Withdrawal of NGN %s failed", amount)
+
+		messageID, notifyErr := fcmClient.SendNotification(
+			*response.DeviceId,
+			title,
+			body,
+			map[string]string{
+				"serviceType": "Withdrawal",
+				"amount":      amount,
+				"recipient":   response.Fullname,
+				"status":      "failed",
+			},
+		)
+
+		if notifyErr != nil {
+			log.Printf("Error sending failure notification: %v", notifyErr)
+		} else {
+			log.Printf("Successfully sent failure notification with ID: %s", messageID)
+		}
 	}
 
 	log.Printf("INFO: Successfully processed transfer failure for code: %s", data.TransferCode)

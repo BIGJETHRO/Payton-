@@ -7,8 +7,10 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 
 # This program built for i386-apple-darwin11.3.0
  
+make: *** No rule to make target `all'.  Stop.
 
-# Make data base, printed on Sat Mar  1 10:49:23 2025
+
+# Make data base, printed on Sat Mar  1 23:18:27 2025
 
 # Variables
 
@@ -27,6 +29,7 @@ NVM_INC = /Users/APPLE/.nvm/versions/node/v20.17.0/include/node
 # automatic
 @F = $(notdir $@)
 # makefile
+ 
 CURDIR := /Users/APPLE/Desktop/Ehiiz Code/paytonapi-main
 # makefile
 SHELL = /bin/sh
@@ -41,11 +44,7 @@ __CFBundleIdentifier = com.microsoft.VSCode
 # environment
 VSCODE_CWD = /
 # environment
-GOPROXY = https://proxy.golang.org,direct
-# environment
 PATH = /usr/local/Cellar/openjdk@17/17.0.14/libexec/openjdk.jdk/Contents/Home/bin:/opt/homebrew/opt/openjdk@17/bin:/Users/APPLE/.nvm/versions/node/v20.17.0/bin:/opt/local/bin:/opt/local/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/Library/Apple/usr/bin:/usr/local/go/bin:/Users/APPLE/flutter/bin:/Users/APPLE/flutter/bin/cache/dart-sdk/bin:/Users/APPLE/Library/Android/sdk/platform-tools:/Users/APPLE/Library/Android/sdk/cmdline-tools/latest/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/go/bin
-# environment
-GOPATH = /Users/APPLE/go
 # environment
 NVM_BIN = /Users/APPLE/.nvm/versions/node/v20.17.0/bin
 # environment
@@ -55,7 +54,7 @@ ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.qgfZltsaBC/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.UcY5TucDl4/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
@@ -64,8 +63,6 @@ PWD = /Users/APPLE/Desktop/Ehiiz Code/paytonapi-main
 ORIGINAL_XDG_CURRENT_DESKTOP = undefined
 # environment
 MANPATH = /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/share/man:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/usr/share/man:/Applications/Xcode.app/Contents/Developer/usr/share/man:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/share/man:
-# environment
-GOMODCACHE = /Users/APPLE/go/pkg/mod
 # environment
 HOME = /Users/APPLE
 # default
@@ -78,8 +75,6 @@ LOGNAME = APPLE
 APPLICATION_INSIGHTS_NO_DIAGNOSTIC_CHANNEL = true
 # environment
 NVM_CD_FLAGS = -q
-# environment
-GOTELEMETRY_GOPLS_CLIENT_START_TIME = 1734034734
 # environment
 VSCODE_HANDLES_UNCAUGHT_ERRORS = true
 # automatic
@@ -128,8 +123,6 @@ NVM_DIR = /Users/APPLE/.nvm
 XPC_SERVICE_NAME = application.com.microsoft.VSCode.29298536.29298542
 # automatic
 +D = $(patsubst %/,%,$(dir $+))
-# environment
-GOTELEMETRY_GOPLS_CLIENT_TOKEN = 593
 # automatic
 +F = $(notdir $+)
 # environment
@@ -153,17 +146,18 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 1589
+VSCODE_PID = 2249
 # variable set hash-table stats:
-# Load=71/1024=7%, Rehash=0, Collisions=1/92=1%
+# Load=66/1024=6%, Rehash=0, Collisions=1/87=1%
 
+ 
 # Pattern-specific Variable Values
 
 # No pattern-specific variable values.
 
 # Directories
 
-# . (device 16777220, inode 12825612): 27 files, no impossibilities.
+# . (device 16777221, inode 12825612): 27 files, no impossibilities.
 
 # 27 files, no impossibilities in 1 directories.
 
@@ -237,8 +231,6 @@ GNUmakefile:
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
 
-# Finished Make data base on Sat Mar  1 10:49:23 2025
+# Finished Make data base on Sat Mar  1 23:18:27 2025
 
  
-make: *** No rule to make target `all'.  Stop.
-

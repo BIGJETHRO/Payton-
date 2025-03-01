@@ -40,6 +40,7 @@ type User2 struct {
 	UserTag        string  `json:"user_tag"`
 	BankSet        bool    `json:"bank_set"`
 	Locked         bool    `json:"locked"`
+	DeviceId       *string `json:"device_id"`
 }
 
 type Transaction struct {
@@ -118,7 +119,7 @@ func GetTransactions(id string) ([]TransactionPayload, error) {
     SELECT iconurl, title, date, time, amount, status, id, service, token 
     FROM transactions 
     WHERE "user" = $1 OR receiver = $1 
-    ORDER BY date DESC, time DESC
+    ORDER BY TO_DATE(date, 'DD Month, YYYY') DESC, time DESC
 `, id)
 
 	if err != nil {
@@ -545,6 +546,19 @@ func SetUser(user *structs.UserData) error {
 	query := `INSERT INTO users (email, fullname, phone, user_tag, password)
               VALUES ($1, $2, $3, $4, $5)`
 	_, err := db.Exec(query, user.Email, user.Fullname, user.Phone, user.UserTag, user.Password)
+
+	return err
+}
+
+func UpdateUserDeviceID(email string, deviceId string) error {
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	query := `UPDATE users SET device_id = $1 WHERE email = $2`
+	_, err = db.Exec(query, deviceId, email)
 
 	return err
 }
@@ -1301,7 +1315,9 @@ func GetUserbyEmail(email string) (User2, error) {
 
 	var user User2
 	// Add `id` and `password` to the SELECT query
-	query := "SELECT id, fullname, phone, wallet, email, verified_email, password, user_tag, pin_set, bank_set FROM users WHERE email = $1"
+	var deviceID sql.NullString
+
+	query := "SELECT id, fullname, phone, wallet, email, verified_email, password, user_tag, pin_set, bank_set, device_id FROM users WHERE email = $1"
 	err = db.QueryRow(query, email).Scan(
 		&user.ID,
 		&user.Fullname,
@@ -1309,11 +1325,21 @@ func GetUserbyEmail(email string) (User2, error) {
 		&user.Wallet,
 		&user.Email,
 		&user.Verified,
-		&user.Password, // Add password to be used for authentication
+		&user.Password,
 		&user.UserTag,
 		&user.PinSet,
 		&user.BankSet,
+		&deviceID, // Use sql.NullString instead of directly scanning into user.DeviceId
 	)
+
+	// After scanning, check if the device_id was valid/non-null
+	if deviceID.Valid {
+		// Only set the DeviceId field if it was not NULL in the database
+		user.DeviceId = &deviceID.String // Assuming user.DeviceId is a *string
+	} else {
+		// If it was NULL, set to nil
+		user.DeviceId = nil
+	}
 
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -1335,9 +1361,10 @@ func GetUserbyId(id int) (User2, error) {
 	var user User2
 	var transactionPin *string
 	var userTag *string
+	var deviceID sql.NullString
 
-	// Add `id` and `password` to the SELECT query
-	query := "SELECT id, fullname, phone, wallet, email, verified_email, password, transaction_pin, pin_set, user_tag FROM users WHERE id = $1"
+	// Add `device_id` to the SELECT query
+	query := "SELECT id, fullname, phone, wallet, email, verified_email, password, transaction_pin, pin_set, user_tag, device_id FROM users WHERE id = $1"
 	err = db.QueryRow(query, id).Scan(
 		&user.ID,
 		&user.Fullname,
@@ -1348,8 +1375,17 @@ func GetUserbyId(id int) (User2, error) {
 		&user.Password,
 		&transactionPin, // Use the pointer here
 		&user.PinSet,
-		&user.UserTag,
+		&userTag,  // Use the pointer here
+		&deviceID, // Use the pointer here for potentially null device_id
 	)
+
+	if deviceID.Valid {
+		// Only set the DeviceId field if it was not NULL in the database
+		user.DeviceId = &deviceID.String // Assuming user.DeviceId is a *string
+	} else {
+		// If it was NULL, set to nil
+		user.DeviceId = nil
+	}
 
 	// Check if there was an error scanning, other than no rows found
 	if err != nil {

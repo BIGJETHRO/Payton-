@@ -445,7 +445,7 @@ func PurchaseServiceV3(w http.ResponseWriter, r *http.Request) {
 	// Send success notification
 	if fcmClient != nil {
 		title := "Transaction Successful"
-		body := fmt.Sprintf("Your purchase of %s - %s to %s was successful. %s", amount, serviceType, phone, date+" "+time)
+		body := fmt.Sprintf("Your purchase of NGN %s - %s to %s was successful. %s", amount, serviceType, phone, date+" "+time)
 
 		messageID, notifyErr := fcmClient.SendNotification(
 			deviceID,
@@ -956,7 +956,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	// Send success notification only if device ID was provided
 	if shouldSendNotification && fcmClient != nil {
 		title := "Transaction Successful"
-		body := fmt.Sprintf("Your purchase of %s - %s to %s was successful. %s", amount, serviceType, phone, date+" "+time)
+		body := fmt.Sprintf("Your purchase of NGN %s - %s to %s was successful. %s", amount, serviceType, phone, date+" "+time)
 
 		messageID, notifyErr := fcmClient.SendNotification(
 			deviceID,

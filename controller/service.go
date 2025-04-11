@@ -436,6 +436,7 @@ func PurchaseService(w http.ResponseWriter, r *http.Request) {
 	// Transaction successful, disable refund
 	needsRefund = false
 	transStat := "Approved"
+	println("Transaction approved. Response Code: ", response.PurchasedCode)
 
 	if serviceType == "electricity-bill" {
 		SaveTransaction(image, serviceId, date, time, amount, transStat, username, reqID, serviceType, &response.PurchasedCode, w)
@@ -521,6 +522,8 @@ func getServiceImage(serviceType string) string {
 }
 
 func SaveTransaction(image, serviceId, date, time, amount, status, username, reqID, serviceType string, token *string, w http.ResponseWriter) {
+
+	log.Println("Saving transaction to database", token)
 	trans := &db.Transaction{
 		IconUrl:       image,
 		Title:         serviceId,

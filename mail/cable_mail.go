@@ -1,9 +1,5 @@
 package mail
 
-import (
-	gomail "gopkg.in/gomail.v2"
-)
-
 func CableMail(email, note, typer, bundle, amount string) {
 
 	body = `<body>
@@ -255,18 +251,19 @@ func CableMail(email, note, typer, bundle, amount string) {
     </div>
 </body>`
 
-	msg := gomail.NewMessage()
-	msg.SetHeader("From", "info@payton.jitssolutions.com")
-	msg.SetHeader("To", email)
-	msg.SetHeader("Subject", note)
-	msg.SetBody("text/html", body)
-	//msg.Attach("pic.jpg")
+	Handler(note, email, body)
+	// msg := gomail.NewMessage()
+	// msg.SetHeader("From", "info@payton.jitssolutions.com")
+	// msg.SetHeader("To", email)
+	// msg.SetHeader("Subject", note)
+	// msg.SetBody("text/html", body)
+	// //msg.Attach("pic.jpg")
 
-	n := gomail.NewDialer("payton.jitssolutions.com", 465, "info@payton.jitssolutions.com", "mylovefordogs1$")
+	// n := gomail.NewDialer("payton.jitssolutions.com", 465, "info@payton.jitssolutions.com", "mylovefordogs1$")
 
-	// Send the email
-	if err := n.DialAndSend(msg); err != nil {
-		panic(err)
-	}
+	// // Send the email
+	// if err := n.DialAndSend(msg); err != nil {
+	// 	panic(err)
+	// }
 
 }

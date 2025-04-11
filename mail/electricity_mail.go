@@ -1,10 +1,6 @@
 package mail
 
-import (
-	gomail "gopkg.in/gomail.v2"
-)
-
-func ElectricityMail(name, amount, meterNumber, tokenCode, units, email string) error {
+func ElectricityMail(name, amount, meterNumber, tokenCode, units, email string) {
 	body := `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -101,19 +97,6 @@ func ElectricityMail(name, amount, meterNumber, tokenCode, units, email string) 
 </body>
 </html>`
 
-	msg := gomail.NewMessage()
-	msg.SetHeader("From", "info@payton.jitssolutions.com")
-	msg.SetHeader("To", email)
-	msg.SetHeader("Subject", "Your Electricity Token Purchase")
-	msg.SetBody("text/html", body)
+	Handler("Your Electricity Token Purchase", email, body)
 
-	dialer := gomail.NewDialer(
-		"payton.jitssolutions.com",
-		465,
-		"info@payton.jitssolutions.com",
-		"mylovefordogs1$",
-	)
-
-	// Send the email and return any error
-	return dialer.DialAndSend(msg)
 }

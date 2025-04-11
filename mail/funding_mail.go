@@ -1,10 +1,6 @@
 package mail
 
-import (
-	gomail "gopkg.in/gomail.v2"
-)
-
-func FundingMail(name, amount, accountName, accountNumber, email string) error {
+func FundingMail(name, amount, accountName, accountNumber, email string) {
 	body := `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -93,19 +89,6 @@ func FundingMail(name, amount, accountName, accountNumber, email string) error {
 </body>
 </html>`
 
-	msg := gomail.NewMessage()
-	msg.SetHeader("From", "info@payton.jitssolutions.com")
-	msg.SetHeader("To", email)
-	msg.SetHeader("Subject", "Successful Account Funding")
-	msg.SetBody("text/html", body)
+	Handler("Successful Account Funding", email, body)
 
-	dialer := gomail.NewDialer(
-		"payton.jitssolutions.com",
-		465,
-		"info@payton.jitssolutions.com",
-		"mylovefordogs1$",
-	)
-
-	// Send the email and return any error
-	return dialer.DialAndSend(msg)
 }

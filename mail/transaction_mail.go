@@ -1,9 +1,5 @@
 package mail
 
-import (
-	gomail "gopkg.in/gomail.v2"
-)
-
 func TransactionMail(name, amount, account_name, account_number, email string) {
 
 	body = `<!DOCTYPE HTML PUBLIC "-//W3C//DTD XHTML 1.0 Transitional //EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -239,18 +235,7 @@ table, td { color: #000000; } #u_body a { color: #0000ee; text-decoration: under
 </body>
 </html>
 `
-	msg := gomail.NewMessage()
-	msg.SetHeader("From", "info@payton.jitssolutions.com")
-	msg.SetHeader("To", email)
-	msg.SetHeader("Subject", "Password Request")
-	msg.SetBody("text/html", body)
-	//msg.Attach("pic.jpg")
 
-	n := gomail.NewDialer("payton.jitssolutions.com", 465, "info@payton.jitssolutions.com", "mylovefordogs1$")
-
-	// Send the email
-	if err := n.DialAndSend(msg); err != nil {
-		panic(err)
-	}
+	Handler("Transaction Mail", email, body)
 
 }

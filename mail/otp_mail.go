@@ -1,9 +1,5 @@
 package mail
 
-import (
-	gomail "gopkg.in/gomail.v2"
-)
-
 func OtpMail(email, otp string) {
 
 	body = `<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
@@ -488,18 +484,6 @@ table, td { color: #000000; } #u_body a { color: #0000ee; text-decoration: under
   <!--[if IE]></div><![endif]-->
 </body>`
 
-	msg := gomail.NewMessage()
-	msg.SetHeader("From", "info@payton.jitssolutions.com")
-	msg.SetHeader("To", email)
-	msg.SetHeader("Subject", "Thanks for registering at payton - Pay a ton of bills")
-	msg.SetBody("text/html", body)
-	//msg.Attach("pic.jpg")
-
-	n := gomail.NewDialer("payton.jitssolutions.com", 465, "info@payton.jitssolutions.com", "mylovefordogs1$")
-
-	// Send the email
-	if err := n.DialAndSend(msg); err != nil {
-		panic(err)
-	}
+	Handler("Thanks for registering at payton - Pay a ton of bills", email, body)
 
 }

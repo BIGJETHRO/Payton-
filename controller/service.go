@@ -532,7 +532,7 @@ func SaveTransaction(image, serviceId, date, time, amount, status, username, req
 		Amount:        amount,
 		Status:        status,
 		User:          username,
-		TransctionId:  reqID,
+		TransactionId: reqID,
 		Service:       serviceType,
 		PurchaseToken: token,
 	}
@@ -546,15 +546,15 @@ func SaveTransaction(image, serviceId, date, time, amount, status, username, req
 
 func SaveTransactionv2(image, serviceId, date, time, amount, status, username, reqID, serviceType string) {
 	trans := &db.Transaction{
-		IconUrl:      image,
-		Title:        serviceId,
-		Date:         date,
-		Time:         time,
-		Amount:       amount,
-		Status:       status,
-		User:         username,
-		TransctionId: reqID,
-		Service:      serviceType,
+		IconUrl:       image,
+		Title:         serviceId,
+		Date:          date,
+		Time:          time,
+		Amount:        amount,
+		Status:        status,
+		User:          username,
+		TransactionId: reqID,
+		Service:       serviceType,
 	}
 	err := db.SetTransaction(trans)
 	if err != nil {

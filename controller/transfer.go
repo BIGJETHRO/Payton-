@@ -136,16 +136,16 @@ func TransferToUserV2(w http.ResponseWriter, r *http.Request) {
 	image := "assets/images/transfer.svg"
 
 	trans := &db.Transaction{
-		IconUrl:      image,
-		Title:        "Internal",
-		Date:         date,
-		Time:         time,
-		Amount:       amount,
-		Status:       "Approved",
-		TransctionId: reqID,
-		Service:      "Transfer",
-		User:         username,
-		Recipient:    receiver,
+		IconUrl:       image,
+		Title:         "Internal",
+		Date:          date,
+		Time:          time,
+		Amount:        amount,
+		Status:        "Approved",
+		TransactionId: reqID,
+		Service:       "Transfer",
+		User:          username,
+		Recipient:     receiver,
 	}
 	err = db.SetTransaction(trans)
 	if err != nil {
@@ -350,16 +350,16 @@ func TransferToUser(w http.ResponseWriter, r *http.Request) {
 	image := "assets/images/transfer.svg"
 
 	trans := &db.Transaction{
-		IconUrl:      image,
-		Title:        "Internal",
-		Date:         date,
-		Time:         time,
-		Amount:       amount,
-		Status:       "Approved",
-		TransctionId: reqID,
-		Service:      "Transfer",
-		User:         username,
-		Recipient:    receiver,
+		IconUrl:       image,
+		Title:         "Internal",
+		Date:          date,
+		Time:          time,
+		Amount:        amount,
+		Status:        "Approved",
+		TransactionId: reqID,
+		Service:       "Transfer",
+		User:          username,
+		Recipient:     receiver,
 	}
 	err = db.SetTransaction(trans)
 	if err != nil {

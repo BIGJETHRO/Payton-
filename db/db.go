@@ -52,7 +52,7 @@ type Transaction struct {
 	Status        string  `json:"status"`
 	User          string  `json:"user"`
 	Service       string  `json:"service"`
-	TransctionId  string  `json:"token"`
+	TransactionId string  `json:"token"`
 	Recipient     string  `json:"recipient"`
 	PurchaseToken *string `json:"purchase_token"`
 }
@@ -352,7 +352,7 @@ func SetTransaction(transaction *Transaction) error {
 		transaction.Amount,
 		transaction.Status,
 		transaction.Service,
-		transaction.TransctionId,
+		transaction.TransactionId,
 		transaction.User,
 	}
 
@@ -360,6 +360,11 @@ func SetTransaction(transaction *Transaction) error {
 	if transaction.Recipient != "" {
 		columns = append(columns, "receiver")
 		values = append(values, transaction.Recipient)
+	}
+
+	if transaction.PurchaseToken != nil {
+		columns = append(columns, "purchasetoken")
+		values = append(values, *transaction.PurchaseToken)
 	}
 
 	// Generate the parameter placeholders ($1, $2, etc.)
@@ -400,7 +405,7 @@ func GetTransactionByToken(token string) (*Transaction, error) {
 		&transaction.Amount,
 		&transaction.Status,
 		&transaction.Service,
-		&transaction.TransctionId,
+		&transaction.TransactionId,
 		&transaction.User,
 		&transaction.Recipient,
 		&transaction.PurchaseToken,

@@ -329,15 +329,15 @@ func WithdrawMoney(w http.ResponseWriter, r *http.Request) {
 	image := "assets/images/transfer.svg"
 
 	trans := &db.Transaction{
-		IconUrl:      image,
-		Title:        "Withdrawal",
-		Date:         date,
-		Time:         time,
-		Amount:       strconv.Itoa(withdrawRequest.Amount),
-		Status:       "Pending",
-		TransctionId: reqID,
-		User:         username,
-		Service:      "Transfer",
+		IconUrl:       image,
+		Title:         "Withdrawal",
+		Date:          date,
+		Time:          time,
+		Amount:        strconv.Itoa(withdrawRequest.Amount),
+		Status:        "Pending",
+		TransactionId: reqID,
+		User:          username,
+		Service:       "Transfer",
 	}
 
 	err = db.SetTransaction(trans)

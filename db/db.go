@@ -44,28 +44,30 @@ type User2 struct {
 }
 
 type Transaction struct {
-	IconUrl      string `json:"icon_url"`
-	Title        string `json:"title"`
-	Date         string `json:"date"`
-	Time         string `json:"time"`
-	Amount       string `json:"amount"`
-	Status       string `json:"status"`
-	User         string `json:"user"`
-	Service      string `json:"service"`
-	TransctionId string `json:"token"`
-	Recipient    string `json:"recipient"`
+	IconUrl       string  `json:"icon_url"`
+	Title         string  `json:"title"`
+	Date          string  `json:"date"`
+	Time          string  `json:"time"`
+	Amount        string  `json:"amount"`
+	Status        string  `json:"status"`
+	User          string  `json:"user"`
+	Service       string  `json:"service"`
+	TransctionId  string  `json:"token"`
+	Recipient     string  `json:"recipient"`
+	PurchaseToken *string `json:"purchase_token"`
 }
 
 type TransactionPayload struct {
-	IconUrl string  `json:"icon_url"`
-	Title   string  `json:"title"`
-	Date    string  `json:"date"`
-	Time    string  `json:"time"`
-	Amount  string  `json:"amount"`
-	Status  string  `json:"status"`
-	Id      int     `json:"id"`
-	Service string  `json:"service"`
-	Token   *string `json:"token"`
+	IconUrl       string  `json:"icon_url"`
+	Title         string  `json:"title"`
+	Date          string  `json:"date"`
+	Time          string  `json:"time"`
+	Amount        string  `json:"amount"`
+	Status        string  `json:"status"`
+	Id            int     `json:"id"`
+	Service       string  `json:"service"`
+	Token         *string `json:"token"`
+	PurchaseToken *string `json:"purchase_token"`
 }
 
 func Conn() (*sql.DB, error) {
@@ -116,7 +118,7 @@ func GetTransactions(id string) ([]TransactionPayload, error) {
 	// Use $1 for parameterized query and quote 'user' as it's a reserved keyword
 	// Order by date and time in descending order to get the most recent transaction first
 	rows, err := db.Query(`
-    SELECT iconurl, title, date, time, amount, status, id, service, token 
+    SELECT iconurl, title, date, time, amount, status, id, service, token, purchasetoken 
     FROM transactions 
     WHERE "user" = $1 OR receiver = $1 
     ORDER BY TO_DATE(date, 'DD Month, YYYY') DESC, time DESC
@@ -133,7 +135,7 @@ func GetTransactions(id string) ([]TransactionPayload, error) {
 	// Iterate over the rows
 	for rows.Next() {
 		var transaction TransactionPayload
-		err := rows.Scan(&transaction.IconUrl, &transaction.Title, &transaction.Date, &transaction.Time, &transaction.Amount, &transaction.Status, &transaction.Id, &transaction.Service, &transaction.Token)
+		err := rows.Scan(&transaction.IconUrl, &transaction.Title, &transaction.Date, &transaction.Time, &transaction.Amount, &transaction.Status, &transaction.Id, &transaction.Service, &transaction.Token, &transaction.PurchaseToken)
 		if err != nil {
 			return nil, err
 		}
@@ -386,7 +388,7 @@ func GetTransactionByToken(token string) (*Transaction, error) {
 	defer db.Close()
 
 	var transaction Transaction
-	query := `SELECT iconurl, title, date, time, amount, status, service, token, "user", receiver 
+	query := `SELECT iconurl, title, date, time, amount, status, service, token, "user", receiver, purchasetoken 
               FROM transactions 
               WHERE token = $1`
 
@@ -401,6 +403,7 @@ func GetTransactionByToken(token string) (*Transaction, error) {
 		&transaction.TransctionId,
 		&transaction.User,
 		&transaction.Recipient,
+		&transaction.PurchaseToken,
 	)
 
 	if err != nil {

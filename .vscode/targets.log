@@ -6,8 +6,11 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 # PARTICULAR PURPOSE.
 
 # This program built for i386-apple-darwin11.3.0
+ 
+make: *** No rule to make target `all'.  Stop.
 
-# Make data base, printed on Fri Apr 11 14:54:49 2025
+
+# Make data base, printed on Mon Jun 23 23:31:19 2025
 
 # Variables
 
@@ -19,8 +22,8 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 VSCODE_CRASH_REPORTER_PROCESS_TYPE = extensionHost
 # environment
 NVM_INC = /Users/APPLE/.nvm/versions/node/v20.17.0/include/node
-# environment
-VSCODE_PROCESS_TITLE = extension-host [2-1]
+# automatic
+?D = $(patsubst %/,%,$(dir $?))
 # automatic
 @D = $(patsubst %/,%,$(dir $@))
 # automatic
@@ -30,23 +33,19 @@ CURDIR := /Users/APPLE/Desktop/Ehiiz Code/paytonapi-main
 # makefile
 SHELL = /bin/sh
 # environment
-VSCODE_NLS_CONFIG = {"userLocale":"en-us","osLocale":"en-us","resolvedLanguage":"en","defaultMessagesFile":"/Applications/Cursor.app/Contents/Resources/app/out/nls.messages.json","locale":"en-us","availableLanguages":{}}
+VSCODE_NLS_CONFIG = {"userLocale":"en-us","osLocale":"en-us","resolvedLanguage":"en","defaultMessagesFile":"/Applications/Visual Studio Code.app/Contents/Resources/app/out/nls.messages.json","locale":"en-us","availableLanguages":{}}
 # environment
 _ = /usr/bin/make
-# automatic
-?D = $(patsubst %/,%,$(dir $?))
 # makefile
 MAKEFILE_LIST := 
 # environment
-__CFBundleIdentifier = com.todesktop.230313mzl4w4u92
+__CFBundleIdentifier = com.microsoft.VSCode
 # environment
 VSCODE_CWD = /
 # environment
-PATH = /usr/local/Cellar/openjdk@17/17.0.14/libexec/openjdk.jdk/Contents/Home/bin:/opt/homebrew/opt/openjdk@17/bin:/Users/APPLE/.nvm/versions/node/v20.17.0/bin:/opt/local/bin:/opt/local/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/Library/Apple/usr/bin:/usr/local/go/bin:/Users/APPLE/flutter/bin:/Users/APPLE/flutter/bin/cache/dart-sdk/bin:/Users/APPLE/Library/Android/sdk/platform-tools:/Users/APPLE/Library/Android/sdk/cmdline-tools/latest/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/go/bin
+PATH = /usr/local/opt/ruby/bin:/usr/local/opt/postgresql@15/bin:/usr/local/opt/openjdk@17/bin:/Users/APPLE/.aiken/bin:/usr/local/Cellar/openjdk@17/17.0.15/libexec/openjdk.jdk/Contents/Home/bin:/opt/homebrew/opt/openjdk@17/bin:/Users/APPLE/.nvm/versions/node/v20.17.0/bin:/opt/local/bin:/opt/local/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/Library/Apple/usr/bin:/usr/local/go/bin:/Users/APPLE/.cargo/bin:/Users/APPLE/flutter/bin:/Users/APPLE/flutter/bin/cache/dart-sdk/bin:/Users/APPLE/Library/Android/sdk/platform-tools:/Users/APPLE/Library/Android/sdk/cmdline-tools/latest/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/go/bin:/Users/APPLE/.pub-cache/bin
 # environment
 NVM_BIN = /Users/APPLE/.nvm/versions/node/v20.17.0/bin
-# environment
-LaunchInstanceID = 29E7BDB1-B200-4D7A-9D32-F095557FB98C
 # environment
 ELECTRON_RUN_AS_NODE = 1
 # environment
@@ -54,21 +53,22 @@ ANDROID_HOME = /Users/APPLE/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
-SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.RBwGDq7aVq/Listeners
+SSH_AUTH_SOCK = /private/tmp/com.apple.launchd.kwfq1aCIqy/Listeners
 # automatic
 %F = $(notdir $%)
 # environment
 PWD = /Users/APPLE/Desktop/Ehiiz Code/paytonapi-main
+ 
 # environment
 ORIGINAL_XDG_CURRENT_DESKTOP = undefined
 # environment
-MANPATH = /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/share/man:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/usr/share/man:/Applications/Xcode.app/Contents/Developer/usr/share/man:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/share/man:
+MANPATH = /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/share/man:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/usr/share/man:/Applications/Xcode.app/Contents/Developer/usr/share/man:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/share/man:
 # environment
 HOME = /Users/APPLE
 # default
 MAKEFILEPATH := /Applications/Xcode.app/Contents/Developer/Makefiles
 # environment
-VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Cursor/CachedData/1d623c4cc1d3bb6e0fe4f1d5434b47b958b05870
+VSCODE_CODE_CACHE_PATH = /Users/APPLE/Library/Application Support/Code/CachedData/18e3a1ec544e6907be1e944a94c496e302073435
 # environment
 LOGNAME = APPLE
 # environment
@@ -90,7 +90,7 @@ SHLVL = 1
 # environment
 VSCODE_ESM_ENTRYPOINT = vs/workbench/api/node/extensionHostProcess
 # environment
-JAVA_HOME = /usr/local/Cellar/openjdk@17/17.0.14/libexec/openjdk.jdk/Contents/Home
+JAVA_HOME = /usr/local/Cellar/openjdk@17/17.0.15/libexec/openjdk.jdk/Contents/Home
 # default
 MAKE_VERSION := 3.81
 # environment
@@ -99,8 +99,6 @@ USER = APPLE
 .DEFAULT_GOAL := 
 # automatic
 %D = $(patsubst %/,%,$(dir $%))
-# environment
-CURSOR_TRACE_ID = 0b1c2638083043d8b9e70fabc034c56d
 # default
 MAKE_COMMAND := /Applications/Xcode.app/Contents/Developer/usr/bin/make
 # default
@@ -110,7 +108,7 @@ TMPDIR = /var/folders/jj/m_fhslfs35d5vqzjmk7bw35r0000gn/T/
 # automatic
 *F = $(notdir $*)
 # environment
-VSCODE_IPC_HOOK = /Users/APPLE/Library/Application Support/Cursor/0.48-main.sock
+VSCODE_IPC_HOOK = /Users/APPLE/Library/Application Support/Code/1.10-main.sock
 # environment
 MallocNanoZone = 0
 # makefile
@@ -122,7 +120,7 @@ MFLAGS = -Rrqp
 # environment
 NVM_DIR = /Users/APPLE/.nvm
 # environment
-XPC_SERVICE_NAME = application.com.todesktop.230313mzl4w4u92.37962201.37962207
+XPC_SERVICE_NAME = application.com.microsoft.VSCode.53147747.53147753
 # automatic
 +D = $(patsubst %/,%,$(dir $+))
 # environment
@@ -139,8 +137,6 @@ MAKEFILES :=
 <F = $(notdir $<)
 # environment
 LC_ALL = C
-# environment
-SECURITYSESSIONID = 18736
 # automatic
 ^F = $(notdir $^)
 # default
@@ -152,9 +148,9 @@ MAKELEVEL := 0
 # environment
 LANG = C
 # environment
-VSCODE_PID = 95759
+VSCODE_PID = 7825
 # variable set hash-table stats:
-# Load=71/1024=7%, Rehash=0, Collisions=2/92=2%
+# Load=67/1024=7%, Rehash=0, Collisions=1/88=1%
 
 # Pattern-specific Variable Values
 
@@ -235,9 +231,8 @@ GNUmakefile:
 # # of strcache buffers: 0
 # strcache size: total = 0 / max = 0 / min = 4096 / avg = 0
 # strcache free: total = 0 / max = 0 / min = 4096 / avg = 0
+ 
 
-# Finished Make data base on Fri Apr 11 14:54:49 2025
+# Finished Make data base on Mon Jun 23 23:31:19 2025
 
  
-make: *** No rule to make target `all'.  Stop.
-

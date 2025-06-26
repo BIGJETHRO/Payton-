@@ -1,7 +1,7 @@
 package controller
 
 import (
-	"app/auth"
+	"app/controller/auth"
 	"io"
 	"net/http"
 )

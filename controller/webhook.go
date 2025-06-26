@@ -6,6 +6,7 @@ import (
 	"app/mail"
 	"app/models"
 	"app/notification"
+	"app/safehaven"
 	"crypto/hmac"
 	"crypto/sha512"
 	"encoding/hex"
@@ -222,6 +223,122 @@ func HandlePaystackWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Printf("INFO: Successfully processed webhook event: %s", webhookData.Event)
+}
+
+// --- SafeHaven Webhook Handler ---
+
+// HandleSafeHavenWebhook processes incoming webhooks from SafeHaven for virtual account transfers.
+func HandleSafeHavenWebhook(w http.ResponseWriter, r *http.Request) {
+	log.Printf("INFO: Received SafeHaven webhook request from %s", r.RemoteAddr)
+
+	if r.Method != http.MethodPost {
+		log.Printf("ERROR: Invalid request method %s from %s", r.Method, r.RemoteAddr)
+		http.Error(w, "Invalid request method", http.StatusBadRequest)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		log.Printf("ERROR: Failed to read request body for SafeHaven webhook: %v", err)
+		http.Error(w, "Error reading request body", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	var webhookData safehaven.SafeHavenWebhookData
+	if err := json.Unmarshal(body, &webhookData); err != nil {
+		log.Printf("ERROR: Failed to parse SafeHaven webhook data: %v, Body: %s", err, string(body))
+		http.Error(w, "Error parsing webhook data", http.StatusBadRequest)
+		return
+	}
+
+	log.Printf("INFO: Processing SafeHaven webhook event: %s, PaymentReference: %s", webhookData.Type, webhookData.Data.PaymentReference)
+
+	// Verify event type
+	if webhookData.Type != "virtualAccount.transfer" {
+		log.Printf("WARNING: Unhandled SafeHaven webhook event type: %s", webhookData.Type)
+		w.WriteHeader(http.StatusOK) // Acknowledge and ignore
+		return
+	}
+
+	transferData := webhookData.Data
+	externalReference := transferData.PaymentReference // Assuming paymentReference is the externalReference used
+
+	// Fetch the funding request from your database using the externalReference
+	fundingReq, err := db.GetFundingRequestByExternalReference(externalReference)
+	if err != nil {
+		log.Printf("ERROR: Failed to fetch funding request for external reference %s: %v", externalReference, err)
+		w.WriteHeader(http.StatusOK) // Acknowledge to SafeHaven, but log internal error
+		return
+	}
+
+	// Determine status based on SafeHaven's webhook status
+	switch transferData.Status {
+	case "Completed":
+		log.Printf("INFO: Virtual account transfer completed for external reference: %s, Amount: %.2f", externalReference, transferData.Amount)
+
+		// Update funding request status in DB
+		if err := db.UpdateFundingRequestStatus(externalReference, "completed"); err != nil {
+			log.Printf("ERROR: Failed to update funding request status to completed for %s: %v", externalReference, err)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		user, err := db.GetUserbyId(fundingReq.UserID)
+		if err != nil {
+			log.Printf("ERROR: Failed to retrieve user %d for funding: %v", fundingReq.UserID, err)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		amountStr := strconv.FormatFloat(transferData.Amount, 'f', 2, 64)
+		if err := db.IncreaseWallet(user.ID, amountStr); err != nil {
+			log.Printf("ERROR: Failed to increase wallet balance for user %d, amount %s: %v", user.ID, amountStr, err)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		// Delete the virtual account
+		if _, err := safehaven.DeleteVirtualAccount(transferData.VirtualAccount); err != nil {
+			log.Printf("ERROR: Failed to delete SafeHaven virtual account %s: %v", transferData.VirtualAccount, err)
+			// Log but don't return error to webhook sender, as funding was successful
+		} else {
+			log.Printf("INFO: Successfully deleted SafeHaven virtual account %s", transferData.VirtualAccount)
+		}
+
+		// Save transaction record (optional, might already be handled by funding request)
+		date := helper.GetDate()
+		time := helper.GetTime()
+		SaveTransactionv2("assets/images/funding_successful.svg", "Virtual Account Funding", date, time, amountStr, "Approved", strconv.Itoa(user.ID), transferData.PaymentReference, "Virtual Account Funding")
+
+		// Send notification
+		fcmClient, err := notification.NewFCMClient()
+		if err != nil {
+			log.Printf("Failed to create FCM client for webhook notification: %v", err)
+		} else if user.DeviceId != nil {
+			title := "Wallet Funded Successfully"
+			body := fmt.Sprintf("Your wallet has been credited with NGN %.2f via virtual account.", transferData.Amount)
+			sendNotification(fcmClient, *user.DeviceId, title, body, "Funding", "", amountStr, user.Fullname, "successful", "", date, time)
+		}
+
+	case "Failed":
+		log.Printf("INFO: Virtual account transfer failed for external reference: %s, Reason: %s", externalReference, transferData.ResponseMessage)
+		// Update funding request status in DB
+		if err := db.UpdateFundingRequestStatus(externalReference, "failed"); err != nil {
+			log.Printf("ERROR: Failed to update funding request status to failed for %s: %v", externalReference, err)
+		}
+		// Optionally, delete the virtual account if it failed and won't be retried
+		if _, err := safehaven.DeleteVirtualAccount(transferData.VirtualAccount); err != nil {
+			log.Printf("ERROR: Failed to delete SafeHaven virtual account %s after failure: %v", transferData.VirtualAccount, err)
+		}
+		// No wallet update needed as it failed.
+
+	default:
+		log.Printf("WARNING: Unhandled SafeHaven transfer status: %s for external reference: %s", transferData.Status, externalReference)
+	}
+
+	w.WriteHeader(http.StatusOK) // Always respond 200 OK to webhooks to avoid retries
+	log.Printf("INFO: Successfully processed SafeHaven webhook event: %s", webhookData.Type)
 }
 
 func handleFundingSuccessful(data ChargeWebhook) {

@@ -1,7 +1,7 @@
 package controller
 
 import (
-	"app/auth"
+	"app/controller/auth"
 	"app/db"
 	"app/helper"
 	"app/notification"

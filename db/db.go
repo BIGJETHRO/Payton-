@@ -55,6 +55,7 @@ type Transaction struct {
 	TransactionId string  `json:"token"`
 	Recipient     string  `json:"recipient"`
 	PurchaseToken *string `json:"purchase_token"`
+	ID            int     `json:"id"`
 }
 
 type TransactionPayload struct {
@@ -408,6 +409,92 @@ func SetTransaction(transaction *Transaction) error {
 
 	_, err := db.Exec(query.String(), values...)
 	return err
+}
+
+func SetTransactionV2(transaction *Transaction) (*Transaction, error) {
+	db, err1 := Conn()
+	if err1 != nil {
+		return nil, err1
+	}
+	defer db.Close()
+
+	// Build dynamic query based on whether recipient is provided
+	var query strings.Builder
+	var values []interface{}
+	var valueParams []string
+	paramCount := 1
+
+	// Base columns that are always included - note "user" is quoted
+	columns := []string{"iconurl", "title", "date", "time", "amount", "status", "service", "token", `"user"`}
+	values = []interface{}{
+		transaction.IconUrl,
+		transaction.Title,
+		transaction.Date,
+		transaction.Time,
+		transaction.Amount,
+		transaction.Status,
+		transaction.Service,
+		transaction.TransactionId,
+		transaction.User,
+	}
+
+	// Add receiver if it's not empty
+	if transaction.Recipient != "" {
+		columns = append(columns, "receiver")
+		values = append(values, transaction.Recipient)
+	}
+
+	if transaction.PurchaseToken != nil {
+		columns = append(columns, "purchasetoken")
+		values = append(values, *transaction.PurchaseToken)
+	}
+
+	// Generate the parameter placeholders ($1, $2, etc.)
+	for range values {
+		valueParams = append(valueParams, fmt.Sprintf("$%d", paramCount))
+		paramCount++
+	}
+
+	// Construct the final query with RETURNING clause to get the inserted record
+	query.WriteString("INSERT INTO transactions (")
+	query.WriteString(strings.Join(columns, ", "))
+	query.WriteString(") VALUES (")
+	query.WriteString(strings.Join(valueParams, ", "))
+	query.WriteString(") RETURNING id, iconurl, title, date, time, amount, status, service, token, \"user\", receiver, purchasetoken")
+
+	// Execute query and scan the returned row
+	var returnedTransaction Transaction
+	var receiver sql.NullString
+	var purchaseToken sql.NullString
+
+	err := db.QueryRow(query.String(), values...).Scan(
+		&returnedTransaction.ID,
+		&returnedTransaction.IconUrl,
+		&returnedTransaction.Title,
+		&returnedTransaction.Date,
+		&returnedTransaction.Time,
+		&returnedTransaction.Amount,
+		&returnedTransaction.Status,
+		&returnedTransaction.Service,
+		&returnedTransaction.TransactionId,
+		&returnedTransaction.User,
+		&receiver,
+		&purchaseToken,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// Handle nullable fields
+	if receiver.Valid {
+		returnedTransaction.Recipient = receiver.String
+	}
+	if purchaseToken.Valid {
+		returnedTransaction.PurchaseToken = &purchaseToken.String
+	}
+
+	return &returnedTransaction, nil
 }
 
 // GetTransactionByToken retrieves a transaction by its token

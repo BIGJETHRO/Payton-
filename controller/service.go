@@ -38,7 +38,7 @@ type CreateVirtualAccountRequestBody struct {
 }
 
 type CreateTransactionIdRequestBody struct {
-	Amount float64 `json:"amount,omitempty"` // Optional amount for the virtual account
+	Amount float64 `json:"amount"` // Optional amount for the virtual account
 }
 
 func (t *PurchaseBodyRequest) Validate() error {
@@ -334,7 +334,7 @@ func SafeHavenVerifyService(w http.ResponseWriter, r *http.Request) {
 }
 
 // SafeHavenPurchaseService handles purchasing services through SafeHaven.
-func SafeHavenPurchaseService(w http.ResponseWriter, r *http.Request) {
+func SafeHavenPurchaseServiceV1(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	log.Println("Starting SafeHavenPurchaseService handler")
 
@@ -593,7 +593,7 @@ func SafeHavenPurchaseService(w http.ResponseWriter, r *http.Request) {
 
 	}
 
-	SaveTransaction(getServiceImage(serviceType), purchaseBody.ServiceCategoryName, date, time, purchaseBody.Amount, transStat, username, reqID, serviceType, purchaseToken, w)
+	SaveTransactionV3(getServiceImage(serviceType), purchaseBody.ServiceCategoryName, date, time, purchaseBody.Amount, transStat, username, reqID, serviceType, purchaseToken, w)
 
 	// SafeHaven's purchase response structure varies.
 	// For electricity, metaData might be important. For others, 'receiver' might be enough.
@@ -604,6 +604,372 @@ func SafeHavenPurchaseService(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(structs.StructureResponse(responseMap, "Purchase successful"))
+
+	// Send success notification
+	if shouldSendNotification && fcmClient != nil {
+		sendNotification(fcmClient, deviceID, "Transaction Successful",
+			fmt.Sprintf("Your purchase of NGN %s - %s to %s was successful. %s", purchaseBody.Amount, serviceType, recipientInfo, date+" "+time),
+			serviceType, purchaseBody.ServiceCategoryId, purchaseBody.Amount, recipientInfo, "approved", "", date, time)
+	}
+
+	if serviceType == "utility" { // Assuming utility for electricity
+		// For electricity, extract relevant details for email
+		var metaData map[string]interface{}
+		metaBytes, _ := json.Marshal(purchaseData.MetaData)
+		json.Unmarshal(metaBytes, &metaData) // Unmarshal MetaData to map
+
+		tokenVal := ""
+		if purchaseData.UtilityToken != "" {
+			tokenVal = purchaseData.UtilityToken
+		} else if tok, ok := metaData["token"].(string); ok {
+			tokenVal = tok
+		}
+
+		units := ""
+		if u, ok := metaData["units"].(string); ok {
+			units = u
+		} else if u, ok := metaData["units"].(float64); ok {
+			units = strconv.FormatFloat(u, 'f', 2, 64)
+		}
+
+		mail.ElectricityMail(
+			user.Fullname,
+			fmt.Sprintf("%.2f", purchaseData.Amount),
+			recipientInfo, // Meter number
+			tokenVal,
+			units,
+			user.Email,
+		)
+	}
+
+	log.Printf("SafeHavenPurchaseService handler completed successfully for request ID: %s", reqID)
+}
+
+// Updated SafeHavenPurchaseService function with transaction inclusion in response
+func SafeHavenPurchaseService(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	log.Println("Starting SafeHavenPurchaseService handler")
+
+	username, ok := r.Context().Value("username").(string)
+	if !ok || username == "" {
+		log.Println("Authentication failed: missing username in context")
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Unauthorized: missing username in context"))
+		return
+	}
+	log.Printf("Processing request for user: %s", username)
+
+	userId, err := strconv.Atoi(username)
+	if err != nil {
+		log.Printf("User ID conversion failed: %v", err)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid user ID format"))
+		return
+	}
+
+	params := mux.Vars(r)
+	serviceType := params["service-type"] // e.g., "airtime", "data", "cable", "utility"
+	log.Printf("SafeHaven Service Type: %s", serviceType)
+
+	deviceID := r.Header.Get("deviceId")
+	shouldSendNotification := deviceID != ""
+	var fcmClient *notification.FCMClient
+	if shouldSendNotification {
+		fcmClient, err = notification.NewFCMClient()
+		if err != nil {
+			log.Printf("Failed to create FCM client: %v", err)
+			shouldSendNotification = false
+		}
+	}
+
+	var purchaseBody SafeHavenPurchaseBodyRequest
+	if err := json.NewDecoder(r.Body).Decode(&purchaseBody); err != nil {
+		log.Printf("Request body decode failed: %v", err)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid request body"))
+		return
+	}
+	defer r.Body.Close()
+
+	amountFloat, err := strconv.ParseFloat(purchaseBody.Amount, 64)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid amount format"))
+		return
+	}
+
+	date := helper.GetDate()
+	time := helper.GetTime()
+	reqID, _ := helper.GenerateRequestID(12)
+
+	user, err := db.GetUserbyId(userId)
+	if err != nil {
+		log.Printf("User retrieval failed for ID %d: %v", userId, err)
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("User not found"))
+		return
+	}
+
+	if user.Locked {
+		log.Printf("Transaction rejected - user %d is locked", userId)
+		w.WriteHeader(http.StatusConflict)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Another transaction is in progress"))
+		return
+	}
+
+	err = db.LockUser(userId)
+	if err != nil {
+		log.Printf("Failed to lock user %d: %v", userId, err)
+		w.WriteHeader(http.StatusConflict)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to process transaction"))
+		return
+	}
+
+	defer func() {
+		if unlockErr := db.UnlockUser(userId); unlockErr != nil {
+			log.Printf("Failed to unlock user %d: %v", userId, unlockErr)
+		}
+	}()
+
+	match := auth.CheckPasswordHash(purchaseBody.TransactionPin, user.TransactionPin)
+	if !match {
+		log.Printf("Transaction PIN validation failed for user %d", userId)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Invalid transaction pin"))
+		return
+	}
+
+	err = db.DeductUpfront(purchaseBody.Amount, userId)
+	if err != nil {
+		log.Printf("Upfront deduction failed: %v", err)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to process payment: " + err.Error()))
+		return
+	}
+
+	needsRefund := true
+	defer func() {
+		if needsRefund {
+			if refundErr := db.RefundBalance(purchaseBody.Amount, userId); refundErr != nil {
+				log.Printf("Failed to refund balance for user %d: %v", userId, refundErr)
+			} else {
+				log.Printf("Successfully refunded %s to user %d", purchaseBody.Amount, userId)
+			}
+		}
+	}()
+
+	var purchasePayload interface{}
+	var recipientInfo string // To store recipient details for notifications and transaction saving
+
+	switch serviceType {
+	case "airtime":
+		purchasePayload = &safehaven.AirtimePurchase{
+			BasePurchaseService: safehaven.BasePurchaseService{
+				ServiceCategoryID: purchaseBody.ServiceCategoryId,
+				Amount:            amountFloat,
+			},
+			PhoneNumber: purchaseBody.PhoneNumber,
+		}
+		recipientInfo = purchaseBody.PhoneNumber
+	case "data":
+		purchasePayload = &safehaven.DataPurchase{
+			BasePurchaseService: safehaven.BasePurchaseService{
+				ServiceCategoryID: purchaseBody.ServiceCategoryId,
+				Amount:            amountFloat,
+			},
+			PhoneNumber: purchaseBody.PhoneNumber,
+			BundleCode:  purchaseBody.BundleCode,
+		}
+		recipientInfo = purchaseBody.PhoneNumber
+	case "cable", "tv", "cable-tv":
+		purchasePayload = &safehaven.CablePurchase{
+			BasePurchaseService: safehaven.BasePurchaseService{
+				ServiceCategoryID: purchaseBody.ServiceCategoryId,
+				Amount:            amountFloat,
+			},
+			CardNumber: purchaseBody.CardNumber,
+			BundleCode: purchaseBody.BundleCode,
+		}
+		recipientInfo = purchaseBody.CardNumber
+	case "utility":
+		purchasePayload = &safehaven.UtilityPurchase{
+			BasePurchaseService: safehaven.BasePurchaseService{
+				ServiceCategoryID: purchaseBody.ServiceCategoryId,
+				Amount:            amountFloat,
+			},
+			MeterNumber: purchaseBody.MeterNumber,
+			VendType:    purchaseBody.VendType,
+		}
+		recipientInfo = purchaseBody.MeterNumber
+	default:
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Unsupported SafeHaven service type"))
+		return
+	}
+
+	resp, err := safehaven.SafeHavenPurchaseService(serviceType, purchasePayload)
+	if err != nil {
+		log.Printf("SafeHaven purchase service failed: %v", err)
+
+		// Save failed transaction and get the transaction document
+		savedTransaction, saveErr := SaveTransactionV3(getServiceImage(serviceType), purchaseBody.ServiceCategoryId, date, time, purchaseBody.Amount, "failed", username, reqID, serviceType, nil, w)
+
+		w.WriteHeader(http.StatusInternalServerError)
+		responseData := map[string]interface{}{
+			"message": "Failed to purchase service: " + err.Error(),
+		}
+
+		// Include transaction in response if save was successful
+		if saveErr == nil && savedTransaction != nil {
+			responseData["transaction"] = savedTransaction
+		}
+
+		json.NewEncoder(w).Encode(structs.StructureResponse(responseData, "Purchase failed"))
+
+		if shouldSendNotification && fcmClient != nil {
+			sendNotification(fcmClient, deviceID, "Transaction Failed",
+				fmt.Sprintf("Your purchase of NGN %s - %s to %s failed. %s", purchaseBody.Amount, serviceType, recipientInfo, date+" "+time),
+				serviceType, purchaseBody.ServiceCategoryId, purchaseBody.Amount, recipientInfo, "failed", "", date, time)
+		}
+		return
+	}
+
+	var shResponse safehaven.SafeHavenResponse
+	err = json.Unmarshal(resp, &shResponse)
+	if err != nil {
+		log.Printf("SafeHaven response unmarshal failed: %v", err)
+
+		// Save failed transaction
+		savedTransaction, saveErr := SaveTransactionV3(getServiceImage(serviceType), purchaseBody.ServiceCategoryId, date, time, purchaseBody.Amount, "failed", username, reqID, serviceType, nil, w)
+
+		w.WriteHeader(http.StatusInternalServerError)
+		responseData := map[string]interface{}{
+			"message": "Failed to parse SafeHaven response: " + err.Error(),
+		}
+
+		if saveErr == nil && savedTransaction != nil {
+			responseData["transaction"] = savedTransaction
+		}
+
+		json.NewEncoder(w).Encode(structs.StructureResponse(responseData, "Purchase failed"))
+
+		if shouldSendNotification && fcmClient != nil {
+			sendNotification(fcmClient, deviceID, "Transaction Failed",
+				fmt.Sprintf("Your purchase of NGN %s - %s to %s failed. %s", purchaseBody.Amount, serviceType, recipientInfo, date+" "+time),
+				serviceType, purchaseBody.ServiceCategoryId, purchaseBody.Amount, recipientInfo, "failed", "", date, time)
+		}
+		return
+	}
+
+	// SafeHaven API uses "statusCode" for overall success and "status" within "data" for transaction status.
+	// We need to check shResponse.StatusCode first, then the status within shResponse.Data
+	if shResponse.StatusCode != http.StatusOK {
+		transStat := "Declined"
+		log.Printf("SafeHaven transaction declined. Status Code: %d, Message: %s", shResponse.StatusCode, shResponse.Message)
+
+		savedTransaction, saveErr := SaveTransactionV3(getServiceImage(serviceType), purchaseBody.ServiceCategoryId, date, time, purchaseBody.Amount, transStat, username, reqID, serviceType, nil, w)
+
+		w.WriteHeader(http.StatusInternalServerError)
+		responseData := map[string]interface{}{
+			"message": shResponse.Message,
+			"status":  transStat,
+			"service": serviceType,
+		}
+
+		if saveErr == nil && savedTransaction != nil {
+			responseData["transaction"] = savedTransaction
+		}
+
+		json.NewEncoder(w).Encode(structs.StructureResponse(responseData, "Transaction declined"))
+
+		if shouldSendNotification && fcmClient != nil {
+			sendNotification(fcmClient, deviceID, "Transaction Declined",
+				fmt.Sprintf("Your purchase of NGN %s - %s to %s was declined. %s", purchaseBody.Amount, serviceType, recipientInfo, date+" "+time),
+				serviceType, purchaseBody.ServiceCategoryId, purchaseBody.Amount, recipientInfo, "declined", strconv.Itoa(shResponse.StatusCode), date, time)
+		}
+		return
+	}
+
+	var purchaseData safehaven.PurchaseServiceData
+	dataBytes, _ := json.Marshal(shResponse.Data)
+	if err := json.Unmarshal(dataBytes, &purchaseData); err != nil {
+		log.Printf("Failed to unmarshal SafeHaven purchase data: %v", err)
+
+		savedTransaction, saveErr := SaveTransactionV3(getServiceImage(serviceType), purchaseBody.ServiceCategoryId, date, time, purchaseBody.Amount, "failed", username, reqID, serviceType, nil, w)
+
+		w.WriteHeader(http.StatusInternalServerError)
+		responseData := map[string]interface{}{
+			"message": "Failed to parse SafeHaven purchase data",
+		}
+
+		if saveErr == nil && savedTransaction != nil {
+			responseData["transaction"] = savedTransaction
+		}
+
+		json.NewEncoder(w).Encode(structs.StructureResponse(responseData, "Purchase failed"))
+		return
+	}
+
+	// Check the internal transaction status from SafeHaven's 'data' field
+	if purchaseData.Status != "successful" {
+		transStat := "Declined"
+		log.Printf("SafeHaven transaction declined. Internal status: %s", purchaseData.Status)
+
+		savedTransaction, saveErr := SaveTransactionV3(getServiceImage(serviceType), purchaseBody.ServiceCategoryId, date, time, purchaseBody.Amount, transStat, username, reqID, serviceType, nil, w)
+
+		w.WriteHeader(http.StatusInternalServerError)
+		responseData := map[string]interface{}{
+			"message": shResponse.Message,
+			"status":  transStat,
+			"service": serviceType,
+		}
+
+		if saveErr == nil && savedTransaction != nil {
+			responseData["transaction"] = savedTransaction
+		}
+
+		json.NewEncoder(w).Encode(structs.StructureResponse(responseData, "Transaction declined"))
+
+		if shouldSendNotification && fcmClient != nil {
+			sendNotification(fcmClient, deviceID, "Transaction Declined",
+				fmt.Sprintf("Your purchase of NGN %s - %s to %s was declined. %s", purchaseBody.Amount, serviceType, recipientInfo, date+" "+time),
+				serviceType, purchaseBody.ServiceCategoryId, purchaseBody.Amount, recipientInfo, "declined", purchaseData.Status, date, time)
+		}
+		return
+	}
+
+	needsRefund = false // Transaction successful
+	transStat := "Approved"
+	log.Printf("SafeHaven transaction approved. Reference: %s", purchaseData.Reference)
+
+	var purchaseToken *string
+	if serviceType == "utility" && purchaseData.MetaData != "" {
+		if metaData, ok := purchaseData.MetaData.(map[string]interface{}); ok {
+			if token, exists := metaData["token"]; exists {
+				if tokenStr, ok := token.(string); ok {
+					purchaseToken = &tokenStr
+				}
+			}
+		}
+	}
+
+	// Save successful transaction and get the transaction document
+	savedTransaction, saveErr := SaveTransactionV3(getServiceImage(serviceType), purchaseBody.ServiceCategoryName, date, time, purchaseBody.Amount, transStat, username, reqID, serviceType, purchaseToken, w)
+
+	// SafeHaven's purchase response structure varies.
+	// For electricity, metaData might be important. For others, 'receiver' might be enough.
+	// We'll return the 'data' field as the formatted response directly.
+	responseMap := make(map[string]interface{})
+	responseMap["message"] = shResponse.Message
+	responseMap["data"] = purchaseData // Return the entire data object from SafeHaven
+
+	// Include transaction document in response if save was successful
+	if saveErr == nil && savedTransaction != nil {
+		responseMap["transaction"] = savedTransaction
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(structs.StructureResponse(savedTransaction, "Purchase successful"))
 
 	// Send success notification
 	if shouldSendNotification && fcmClient != nil {
@@ -709,6 +1075,33 @@ func SaveTransactionv2(image, serviceId, date, time, amount, status, username, r
 			err)
 	}
 
+}
+
+// Updated SaveTransaction function to return the saved transaction
+func SaveTransactionV3(image, serviceId, date, time, amount, status, username, reqID, serviceType string, token *string, w http.ResponseWriter) (*db.Transaction, error) {
+	log.Println("Saving transaction to database", token)
+
+	trans := &db.Transaction{
+		IconUrl:       image,
+		Title:         serviceId,
+		Date:          date,
+		Time:          time,
+		Amount:        amount,
+		Status:        status,
+		User:          username,
+		TransactionId: reqID,
+		Service:       serviceType,
+		PurchaseToken: token,
+	}
+
+	savedTransaction, err := db.SetTransactionV2(trans)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Failed to save transaction: " + err.Error()))
+		return nil, err
+	}
+
+	return savedTransaction, nil
 }
 
 func sendNotification(fcmClient *notification.FCMClient, deviceID, title, body, serviceType, serviceID, amount, recipient, status, responseCode, date, time string) {

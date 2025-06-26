@@ -38,7 +38,7 @@ func StructureResponse(message, status, error1 string, data interface{}, writer 
 
 }
 
-func generateOTP() (string, error) {
+func GenerateOTP() (string, error) {
 	// Generate a random 6-digit OTP
 	otp := fmt.Sprintf("%04d", rand.Intn(10000))
 	return otp, nil
@@ -60,10 +60,8 @@ func RegisterUser(w http.ResponseWriter, r *http.Request) {
 	hash, _ := HashPassword(user.Password)
 
 	// // Escape input fields
-	// user.Fullname = helper.FormatAndEscape(user.Fullname)
-	// user.Email = helper.FormatAndEscape(user.Email)
+
 	user.Password = hash
-	//user.Phone = helper.FormatAndEscape(user.Phone)
 
 	// Check if the email already exists
 	exists, err := db.EmailExists(user.Email)
@@ -96,7 +94,7 @@ func RegisterUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Generate OTP code
-	otp, _ := generateOTP()
+	otp, _ := GenerateOTP()
 	// Send OTP mail to the user's email
 	mail.OtpMail(user.Email, otp)
 	// Store OTP pin in the database

@@ -50,7 +50,7 @@ func RequestPasswordReset(w http.ResponseWriter, r *http.Request) {
 	}
 
 	//Generate request token for password reset
-	token, err := generateOTP()
+	token, err := GenerateOTP()
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(structs.StructureErrorResponse("Error generating otp token"))

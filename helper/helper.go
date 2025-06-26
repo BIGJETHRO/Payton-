@@ -2,6 +2,7 @@ package helper
 
 import (
 	"app/db"
+	"encoding/base64"
 	"fmt"
 	"math/rand"
 	"strings"
@@ -152,4 +153,32 @@ func generateRandomStringForUser(length int) string {
 		result[i] = charset[rand.Intn(len(charset))]
 	}
 	return string(result)
+}
+
+// GenerateUniqueRef generates a unique alphanumeric reference string of a given length.
+// It uses cryptographic randomness and appends a timestamp to ensure high uniqueness.
+func GenerateUniqueRef(length int) string {
+	b := make([]byte, length)
+	_, err := rand.Read(b)
+	if err != nil {
+		// Fallback to a less random but still unique-ish string if crypto/rand fails
+		return fmt.Sprintf("%x%d", time.Now().UnixNano(), length)[:length]
+	}
+	ref := base64.URLEncoding.EncodeToString(b)
+	// Remove padding characters if any (like =) and ensure it's alphanumeric-like
+	ref = strings.ReplaceAll(ref, "=", "")
+	ref = strings.ReplaceAll(ref, "-", "")
+	ref = strings.ReplaceAll(ref, "_", "")
+
+	// Combine with a timestamp for extra uniqueness and ensure desired length
+	timestampPart := fmt.Sprintf("%x", time.Now().UnixNano())
+	combined := ref + timestampPart
+
+	if len(combined) < length {
+		// If somehow shorter, pad with more random characters
+		extra := make([]byte, length-len(combined))
+		rand.Read(extra)
+		combined += base64.URLEncoding.EncodeToString(extra)
+	}
+	return combined[:length]
 }

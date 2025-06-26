@@ -70,6 +70,32 @@ type TransactionPayload struct {
 	PurchaseToken *string `json:"purchase_token"`
 }
 
+// --- New Struct for FundingRequest ---
+type FundingRequest struct {
+	ID                int     `json:"id"`
+	UserID            int     `json:"user_id"`
+	ExternalReference string  `json:"external_reference"`
+	AccountNumber     string  `json:"account_number"`
+	Status            string  `json:"status"` // e.g., "pending", "completed", "failed"
+	Amount            float64 `json:"amount"`
+	CreatedAt         string  `json:"created_at"`         // Store as formatted string
+	VirtualAccountID  string  `json:"virtual_account_id"` // New field to store SafeHaven's VA ID
+}
+
+// --- New Admin Struct ---
+type Admin struct {
+	ID               int        `json:"id"`
+	Name             string     `json:"name"`
+	Email            string     `json:"email"`
+	Password         string     `json:"-"` // Exclude from JSON output
+	Role             string     `json:"role"`
+	VerifiedEmail    bool       `json:"verified_email"`
+	OTP              *string    // Use pointer for nullable fields
+	OTPExpires       *time.Time // Use pointer for nullable fields
+	ResetToken       *string    // Use pointer for nullable fields
+	ResetTokenExpiry *time.Time // Use pointer for nullable fields
+}
+
 func Conn() (*sql.DB, error) {
 
 	// Get the environment (development, production, etc.)
@@ -398,6 +424,42 @@ func GetTransactionByToken(token string) (*Transaction, error) {
               WHERE token = $1`
 
 	err = db.QueryRow(query, token).Scan(
+		&transaction.IconUrl,
+		&transaction.Title,
+		&transaction.Date,
+		&transaction.Time,
+		&transaction.Amount,
+		&transaction.Status,
+		&transaction.Service,
+		&transaction.TransactionId,
+		&transaction.User,
+		&transaction.Recipient,
+		&transaction.PurchaseToken,
+	)
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("transaction not found")
+		}
+		return nil, err
+	}
+
+	return &transaction, nil
+}
+
+func GetTransactionById(id int) (*Transaction, error) {
+	db, err := Conn()
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+
+	var transaction Transaction
+	query := `SELECT iconurl, title, date, time, amount, status, service, token, "user", receiver, purchasetoken 
+              FROM transactions 
+              WHERE id = $1`
+
+	err = db.QueryRow(query, id).Scan(
 		&transaction.IconUrl,
 		&transaction.Title,
 		&transaction.Date,
@@ -1605,4 +1667,778 @@ func GetUserDetailsByTag(tag string) (User, error) {
 	}
 
 	return user, nil
+}
+
+// --- New FundingRequest DB Functions ---
+
+// CreateFundingRequest saves a new funding request in the database.
+func CreateFundingRequest(req *FundingRequest) error {
+	db, err := Conn()
+	if err != nil {
+		return fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	query := `
+		INSERT INTO funding_requests (user_id, external_reference, account_number, status, amount, created_at, virtual_account_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`
+	_, err = db.Exec(query, req.UserID, req.ExternalReference, req.AccountNumber, req.Status, req.Amount, req.CreatedAt, req.VirtualAccountID)
+	if err != nil {
+		return fmt.Errorf("failed to create funding request: %v", err)
+	}
+	return nil
+}
+
+// GetFundingRequestByExternalReference retrieves a funding request by its external reference.
+func GetFundingRequestByExternalReference(externalRef string) (*FundingRequest, error) {
+	db, err := Conn()
+	if err != nil {
+		return nil, fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	var req FundingRequest
+	query := `
+		SELECT id, user_id, external_reference, account_number, status, amount, created_at, virtual_account_id
+		FROM funding_requests
+		WHERE external_reference = $1`
+	err = db.QueryRow(query, externalRef).Scan(
+		&req.ID, &req.UserID, &req.ExternalReference, &req.AccountNumber, &req.Status, &req.Amount, &req.CreatedAt, &req.VirtualAccountID,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("funding request with external reference %s not found", externalRef)
+		}
+		return nil, fmt.Errorf("failed to get funding request: %v", err)
+	}
+	return &req, nil
+}
+
+// UpdateFundingRequestStatus updates the status of a funding request.
+func UpdateFundingRequestStatus(externalRef, status string) error {
+	db, err := Conn()
+	if err != nil {
+		return fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	query := `
+		UPDATE funding_requests
+		SET status = $1
+		WHERE external_reference = $2`
+	result, err := db.Exec(query, status, externalRef)
+	if err != nil {
+		return fmt.Errorf("failed to update funding request status: %v", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("error checking affected rows: %v", err)
+	}
+	if rowsAffected == 0 {
+		return fmt.Errorf("no funding request found with external reference %s to update", externalRef)
+	}
+	return nil
+}
+
+// DeleteFundingRequest deletes a funding request by its external reference.
+func DeleteFundingRequest(externalRef string) error {
+	db, err := Conn()
+	if err != nil {
+		return fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	query := `
+		DELETE FROM funding_requests
+		WHERE external_reference = $1`
+	result, err := db.Exec(query, externalRef)
+	if err != nil {
+		return fmt.Errorf("failed to delete funding request: %v", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("error checking affected rows: %v", err)
+	}
+	if rowsAffected == 0 {
+		return fmt.Errorf("no funding request found with external reference %s to delete", externalRef)
+	}
+	return nil
+}
+
+// GetUserFundingRequests retrieves all funding requests for a specific user ID.
+func GetUserFundingRequests(userID int) ([]FundingRequest, error) {
+	db, err := Conn()
+	if err != nil {
+		return nil, fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	var requests []FundingRequest
+	query := `
+		SELECT id, user_id, external_reference, account_number, status, amount, created_at, virtual_account_id
+		FROM funding_requests
+		WHERE user_id = $1
+		ORDER BY created_at DESC`
+	rows, err := db.Query(query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user funding requests: %v", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var req FundingRequest
+		if err := rows.Scan(&req.ID, &req.UserID, &req.ExternalReference, &req.AccountNumber, &req.Status, &req.Amount, &req.CreatedAt, &req.VirtualAccountID); err != nil {
+			return nil, fmt.Errorf("failed to scan funding request row: %v", err)
+		}
+		requests = append(requests, req)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating funding request rows: %v", err)
+	}
+	return requests, nil
+}
+
+// --- Admin Functions ---
+
+// GetUsersPaginated fetches users with pagination and optional filtering.
+// Returns a slice of User2, total count, and an error.
+func GetUsersPaginated(page, pageSize int, name, email, userID string) ([]User2, int, error) {
+	db, err := Conn()
+	if err != nil {
+		return nil, 0, fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	offset := (page - 1) * pageSize
+	if offset < 0 { // Ensure offset is non-negative
+		offset = 0
+	}
+	if pageSize <= 0 { // Ensure page size is positive
+		pageSize = 10 // Default page size
+	}
+
+	var users []User2
+	var totalCount int
+
+	// Build the WHERE clause dynamically
+	var conditions []string
+	var args []interface{}
+	paramCount := 1
+
+	// Handle name and email with OR logic (since they're the same search term)
+	if name != "" && email != "" {
+		// Both name and email are the same search term, use OR
+		conditions = append(conditions, fmt.Sprintf("(fullname ILIKE $%d OR email ILIKE $%d)", paramCount, paramCount))
+		args = append(args, "%"+name+"%")
+		paramCount++
+	} else if name != "" {
+		conditions = append(conditions, fmt.Sprintf("fullname ILIKE $%d", paramCount))
+		args = append(args, "%"+name+"%")
+		paramCount++
+	} else if email != "" {
+		conditions = append(conditions, fmt.Sprintf("email ILIKE $%d", paramCount))
+		args = append(args, "%"+email+"%")
+		paramCount++
+	}
+
+	// Handle userID separately with AND if other conditions exist
+	if userID != "" {
+		// For ID, checking partial match on string representation
+		conditions = append(conditions, fmt.Sprintf("CAST(id AS TEXT) ILIKE $%d", paramCount))
+		args = append(args, "%"+userID+"%")
+		paramCount++
+	}
+
+	whereClause := ""
+	if len(conditions) > 0 {
+		whereClause = " WHERE " + strings.Join(conditions, " AND ")
+	}
+
+	// First, get the total count
+	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM users %s", whereClause)
+	err = db.QueryRow(countQuery, args...).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get total user count: %v", err)
+	}
+
+	// Then, fetch the paginated data
+	mainQuery := fmt.Sprintf(`
+		SELECT id, fullname, phone, wallet, email, verified_email, password, transaction_pin, pin_set, user_tag, bank_set, locked, device_id
+		FROM users %s
+		ORDER BY id ASC
+		LIMIT $%d OFFSET $%d`,
+		whereClause, paramCount, paramCount+1)
+
+	args = append(args, pageSize, offset)
+
+	rows, err := db.Query(mainQuery, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to fetch users: %v", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var user User2
+		var transactionPin sql.NullString
+		var userTag sql.NullString
+		var deviceID sql.NullString
+		var wallet sql.NullFloat64 // Use NullFloat64 for wallet as it can be NULL in scan if value is 0.00?
+
+		err := rows.Scan(
+			&user.ID, &user.Fullname, &user.Phone, &wallet, &user.Email,
+			&user.Verified, &user.Password, &transactionPin, &user.PinSet,
+			&userTag, &user.BankSet, &user.Locked, &deviceID,
+		)
+		if err != nil {
+			log.Printf("Error scanning user row: %v", err) // Log the specific error
+			return nil, 0, fmt.Errorf("error scanning user row: %v", err)
+		}
+
+		if transactionPin.Valid {
+			user.TransactionPin = transactionPin.String
+		}
+		if userTag.Valid {
+			user.UserTag = userTag.String
+		}
+		if deviceID.Valid {
+			user.DeviceId = &deviceID.String
+		}
+		if wallet.Valid {
+			user.Wallet = wallet.Float64
+		} else {
+			user.Wallet = 0.0 // Default to 0 if wallet is NULL
+		}
+
+		users = append(users, user)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("error iterating user rows: %v", err)
+	}
+
+	return users, totalCount, nil
+}
+
+// GetAllTransactionsPaginated fetches all transactions with pagination and optional filtering.
+func GetAllTransactionsPaginated(page, pageSize int, transactionType, status, userID string) ([]TransactionPayload, int, error) {
+	db, err := Conn()
+	if err != nil {
+		return nil, 0, fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	offset := (page - 1) * pageSize
+	if offset < 0 {
+		offset = 0
+	}
+	if pageSize <= 0 {
+		pageSize = 10
+	}
+
+	var transactions []TransactionPayload
+	var totalCount int
+
+	var conditions []string
+	var args []interface{}
+	paramCount := 1
+
+	if transactionType != "" {
+		conditions = append(conditions, fmt.Sprintf("service ILIKE $%d", paramCount))
+		args = append(args, "%"+transactionType+"%")
+		paramCount++
+	}
+	if status != "" {
+		conditions = append(conditions, fmt.Sprintf("status ILIKE $%d", paramCount))
+		args = append(args, "%"+status+"%")
+		paramCount++
+	}
+	if userID != "" {
+		// Assuming 'user' column stores the user ID as a string, or it needs casting
+		conditions = append(conditions, fmt.Sprintf(`"user" ILIKE $%d`, paramCount)) // Quote "user" as it's a reserved keyword
+		args = append(args, "%"+userID+"%")
+		paramCount++
+	}
+
+	whereClause := ""
+	if len(conditions) > 0 {
+		whereClause = " WHERE " + strings.Join(conditions, " AND ")
+	}
+
+	// Get total count
+	countQuery := fmt.Sprintf(`SELECT COUNT(*) FROM transactions %s`, whereClause)
+	err = db.QueryRow(countQuery, args...).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get total transaction count: %v", err)
+	}
+
+	// Fetch paginated transactions - NO RECIPIENT COLUMN SELECTED FOR TRANSACTIONPAYLOAD
+	mainQuery := fmt.Sprintf(`
+        SELECT iconurl, title, date, time, amount, status, id, service, token, purchasetoken
+        FROM transactions %s
+        ORDER BY TO_DATE(date, 'DD Month, キャップ') DESC, time DESC
+        LIMIT $%d OFFSET $%d`,
+		whereClause, paramCount, paramCount+1)
+
+	args = append(args, pageSize, offset)
+
+	rows, err := db.Query(mainQuery, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to fetch transactions: %v", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var transaction TransactionPayload
+		var purchaseToken sql.NullString
+
+		err := rows.Scan(
+			&transaction.IconUrl, &transaction.Title, &transaction.Date, &transaction.Time,
+			&transaction.Amount, &transaction.Status, &transaction.Id, &transaction.Service,
+			&transaction.Token, &purchaseToken,
+		)
+		if err != nil {
+			log.Printf("Error scanning transaction row (for TransactionPayload): %v", err)
+			return nil, 0, fmt.Errorf("error scanning transaction row (for TransactionPayload): %v", err)
+		}
+
+		if purchaseToken.Valid {
+			transaction.PurchaseToken = &purchaseToken.String
+		}
+
+		transactions = append(transactions, transaction)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("error iterating transaction rows: %v", err)
+	}
+
+	return transactions, totalCount, nil
+}
+
+// GetTransactionsForUserPaginated fetches transactions for a specific user with pagination.
+// This replaces your original GetTransactions(id string) func.
+func GetTransactionsForUserPaginated(userID string, page, pageSize int) ([]TransactionPayload, int, error) {
+	db, err := Conn()
+	if err != nil {
+		return nil, 0, fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	offset := (page - 1) * pageSize
+	if offset < 0 {
+		offset = 0
+	}
+	if pageSize <= 0 {
+		pageSize = 10
+	}
+
+	var transactions []TransactionPayload
+	var totalCount int
+
+	// First, get the total count for the user
+	countQuery := `SELECT COUNT(*) FROM transactions WHERE "user" = $1 OR receiver = $1`
+	err = db.QueryRow(countQuery, userID).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get total transaction count for user: %v", err)
+	}
+
+	// Then, fetch the paginated data for the user - NO RECIPIENT COLUMN SELECTED FOR TRANSACTIONPAYLOAD
+	mainQuery := `
+        SELECT iconurl, title, date, time, amount, status, id, service, token, purchasetoken
+        FROM transactions
+        WHERE "user" = $1 OR receiver = $1
+        ORDER BY TO_DATE(date, 'DD Month, キャップ') DESC, time DESC
+        LIMIT $2 OFFSET $3`
+
+	rows, err := db.Query(mainQuery, userID, pageSize, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to fetch transactions for user: %v", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var transaction TransactionPayload
+		var purchaseToken sql.NullString
+
+		err := rows.Scan(
+			&transaction.IconUrl, &transaction.Title, &transaction.Date, &transaction.Time, &transaction.Amount,
+			&transaction.Status, &transaction.Id, &transaction.Service, &transaction.Token, &purchaseToken,
+		)
+		if err != nil {
+			log.Printf("Error scanning user transaction row (for TransactionPayload): %v", err)
+			return nil, 0, fmt.Errorf("error scanning user transaction row (for TransactionPayload): %v", err)
+		}
+
+		if purchaseToken.Valid {
+			transaction.PurchaseToken = &purchaseToken.String
+		}
+
+		transactions = append(transactions, transaction)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("error iterating user transaction rows: %v", err)
+	}
+
+	return transactions, totalCount, nil
+}
+
+// GetAllFundingRequestsPaginated fetches all funding requests with pagination and optional filtering.
+func GetAllFundingRequestsPaginated(page, pageSize int, status, userID string) ([]FundingRequest, int, error) {
+	db, err := Conn()
+	if err != nil {
+		return nil, 0, fmt.Errorf("database connection failed: %v", err)
+	}
+	defer db.Close()
+
+	offset := (page - 1) * pageSize
+	if offset < 0 {
+		offset = 0
+	}
+	if pageSize <= 0 {
+		pageSize = 10
+	}
+
+	var requests []FundingRequest
+	var totalCount int
+
+	var conditions []string
+	var args []interface{}
+	paramCount := 1
+
+	if status != "" {
+		conditions = append(conditions, fmt.Sprintf("status ILIKE $%d", paramCount))
+		args = append(args, "%"+status+"%")
+		paramCount++
+	}
+	if userID != "" {
+		// Assuming user_id is an integer, so we parse it
+		idInt, convErr := strconv.Atoi(userID)
+		if convErr != nil {
+			return nil, 0, fmt.Errorf("invalid user ID format: %v", convErr)
+		}
+		conditions = append(conditions, fmt.Sprintf("user_id = $%d", paramCount))
+		args = append(args, idInt)
+		paramCount++
+	}
+
+	whereClause := ""
+	if len(conditions) > 0 {
+		whereClause = " WHERE " + strings.Join(conditions, " AND ")
+	}
+
+	// Get total count
+	countQuery := fmt.Sprintf(`SELECT COUNT(*) FROM funding_requests %s`, whereClause)
+	err = db.QueryRow(countQuery, args...).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get total funding request count: %v", err)
+	}
+
+	// Fetch paginated requests
+	mainQuery := fmt.Sprintf(`
+        SELECT id, user_id, external_reference, account_number, status, amount, created_at, virtual_account_id
+        FROM funding_requests %s
+        ORDER BY created_at DESC
+        LIMIT $%d OFFSET $%d`,
+		whereClause, paramCount, paramCount+1)
+
+	args = append(args, pageSize, offset)
+
+	rows, err := db.Query(mainQuery, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to fetch funding requests: %v", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var req FundingRequest
+		err := rows.Scan(&req.ID, &req.UserID, &req.ExternalReference, &req.AccountNumber, &req.Status, &req.Amount, &req.CreatedAt, &req.VirtualAccountID)
+		if err != nil {
+			log.Printf("Error scanning funding request row: %v", err)
+			return nil, 0, fmt.Errorf("error scanning funding request row: %v", err)
+		}
+		requests = append(requests, req)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("error iterating funding request rows: %v", err)
+	}
+
+	return requests, totalCount, nil
+}
+
+// // --- Admin Database Functions ---
+
+// AdminExistsByEmail checks if an admin with the given email exists.
+func AdminExistsByEmail(email string) (bool, error) {
+	db, err := Conn()
+	if err != nil {
+		return false, err
+	}
+	defer db.Close()
+
+	const query = "SELECT EXISTS(SELECT 1 FROM admins WHERE email = $1)"
+	var exists bool
+	err = db.QueryRow(query, email).Scan(&exists)
+	if err != nil {
+		return false, err
+	}
+	return exists, nil
+}
+
+// SetAdmin inserts a new admin into the database.
+func SetAdmin(admin *Admin) error {
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	query := `INSERT INTO admins (name, email, password, role) VALUES ($1, $2, $3, $4)`
+	_, err = db.Exec(query, admin.Name, admin.Email, admin.Password, admin.Role)
+	return err
+}
+
+// GetAdminByEmail retrieves an admin by their email.
+func GetAdminByEmail(email string) (Admin, error) {
+	db, err := Conn()
+	if err != nil {
+		return Admin{}, err
+	}
+	defer db.Close()
+
+	var admin Admin
+	var otp, resetToken sql.NullString
+	var otpExpires, resetTokenExpiry sql.NullTime
+
+	query := `
+		SELECT id, name, email, password, role, verified_email, otp, otp_expires, reset_token, reset_token_expiry
+		FROM admins WHERE email = $1`
+	err = db.QueryRow(query, email).Scan(
+		&admin.ID, &admin.Name, &admin.Email, &admin.Password, &admin.Role, &admin.VerifiedEmail,
+		&otp, &otpExpires, &resetToken, &resetTokenExpiry,
+	)
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return Admin{}, errors.New("admin not found")
+		}
+		return Admin{}, err
+	}
+
+	if otp.Valid {
+		admin.OTP = &otp.String
+	}
+	if otpExpires.Valid {
+		admin.OTPExpires = &otpExpires.Time
+	}
+	if resetToken.Valid {
+		admin.ResetToken = &resetToken.String
+	}
+	if resetTokenExpiry.Valid {
+		admin.ResetTokenExpiry = &resetTokenExpiry.Time
+	}
+
+	return admin, nil
+}
+
+func GetAdminById(id int) (Admin, error) {
+	db, err := Conn()
+	if err != nil {
+		return Admin{}, err
+	}
+	defer db.Close()
+
+	var admin Admin
+	var otp, resetToken sql.NullString
+	var otpExpires, resetTokenExpiry sql.NullTime
+
+	query := `
+		SELECT id, name, email, password, role, verified_email, otp, otp_expires, reset_token, reset_token_expiry
+		FROM admins WHERE id = $1`
+	err = db.QueryRow(query, id).Scan(
+		&admin.ID, &admin.Name, &admin.Email, &admin.Password, &admin.Role, &admin.VerifiedEmail,
+		&otp, &otpExpires, &resetToken, &resetTokenExpiry,
+	)
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return Admin{}, errors.New("admin not found")
+		}
+		return Admin{}, err
+	}
+
+	if otp.Valid {
+		admin.OTP = &otp.String
+	}
+	if otpExpires.Valid {
+		admin.OTPExpires = &otpExpires.Time
+	}
+	if resetToken.Valid {
+		admin.ResetToken = &resetToken.String
+	}
+	if resetTokenExpiry.Valid {
+		admin.ResetTokenExpiry = &resetTokenExpiry.Time
+	}
+
+	return admin, nil
+}
+
+// StoreAdminOTP stores the OTP for an admin.
+func StoreAdminOTP(email string, otp string) error {
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	expires := time.Now().Add(10 * time.Minute)
+	query := `UPDATE admins SET otp = $1, otp_expires = $2 WHERE email = $3`
+	result, err := db.Exec(query, otp, expires, email)
+	if err != nil {
+		return err
+	}
+	rowsAffected, _ := result.RowsAffected()
+	if rowsAffected == 0 {
+		return errors.New("admin not found for OTP storage")
+	}
+	return nil
+}
+
+// GetAdminOTP retrieves and verifies the OTP for an admin.
+func GetAdminOTP(email string) (string, error) {
+	db, err := Conn()
+	if err != nil {
+		return "", err
+	}
+	defer db.Close()
+
+	var otp sql.NullString
+	var expires sql.NullTime
+
+	err = db.QueryRow("SELECT otp, otp_expires FROM admins WHERE email = $1", email).Scan(&otp, &expires)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return "", errors.New("admin not found or no OTP set")
+		}
+		return "", err
+	}
+	if !otp.Valid || !expires.Valid {
+		return "", errors.New("no active OTP found for this admin")
+	}
+
+	if time.Now().After(expires.Time) {
+		return "", errors.New("OTP has expired")
+	}
+
+	// Mark email as verified if not already
+	_, err = db.Exec("UPDATE admins SET verified_email = TRUE, otp = NULL, otp_expires = NULL WHERE email = $1", email)
+	if err != nil {
+		log.Printf("Failed to update admin verified_email or clear OTP: %v", err)
+		// Don't return this error if OTP was valid; it's a secondary operation
+	}
+
+	return otp.String, nil
+}
+
+// StoreAdminResetToken stores a password reset token for an admin.
+func StoreAdminResetToken(email string, token string) error {
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	expiration := time.Now().Add(20 * time.Minute) // 20 minutes expiry
+	query := `UPDATE admins SET reset_token = $1, reset_token_expiry = $2 WHERE email = $3`
+	result, err := db.Exec(query, token, expiration, email)
+	if err != nil {
+		return err
+	}
+	rowsAffected, _ := result.RowsAffected()
+	if rowsAffected == 0 {
+		return errors.New("admin not found for reset token storage")
+	}
+	return nil
+}
+
+// ValidateAdminResetToken validates a password reset token for an admin.
+func ValidateAdminResetToken(token string) (string, error) {
+	db, err := Conn()
+	if err != nil {
+		return "", err
+	}
+	defer db.Close()
+
+	var email string
+	var expiry time.Time
+	query := `SELECT email, reset_token_expiry FROM admins WHERE reset_token = $1`
+	err = db.QueryRow(query, token).Scan(&email, &expiry)
+	if err != nil {
+		return "", errors.New("invalid or no reset token found")
+	}
+
+	if time.Now().After(expiry) {
+		return "", errors.New("reset token has expired")
+	}
+
+	return email, nil
+}
+
+// ResetAdminPassword updates an admin's password and clears the reset token.
+func ResetAdminPassword(email string, token string, newPasswordHash string) error {
+	db, err := Conn()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	// Using a transaction to ensure atomicity
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() // Rollback on error
+
+	// First verify that an admin exists with matching email and token and token hasn't expired
+	var adminExists bool
+	verifyQuery := `
+        SELECT EXISTS (
+            SELECT 1 FROM admins
+            WHERE email = $1
+            AND reset_token = $2
+            AND reset_token_expiry > CURRENT_TIMESTAMP
+        )`
+	err = tx.QueryRow(verifyQuery, email, token).Scan(&adminExists)
+	if err != nil {
+		return err
+	}
+	if !adminExists {
+		return errors.New("invalid or expired reset token for admin")
+	}
+
+	// Update the password and clear the reset token
+	updateQuery := `
+        UPDATE admins
+        SET password = $1,
+            reset_token = NULL,
+            reset_token_expiry = NULL
+        WHERE email = $2
+        AND reset_token = $3` // Important: include token in WHERE for security
+	result, err := tx.Exec(updateQuery, newPasswordHash, email, token)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rowsAffected == 0 {
+		return errors.New("admin password reset failed (no rows affected)")
+	}
+
+	return tx.Commit() // Commit the transaction
 }

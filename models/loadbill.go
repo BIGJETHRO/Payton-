@@ -1,7 +1,7 @@
 package models
 
 import (
-	"app/auth"
+	"app/controller/auth"
 	"io/ioutil"
 	"net/http"
 	"strings"
